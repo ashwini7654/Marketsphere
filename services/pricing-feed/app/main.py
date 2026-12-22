@@ -4,7 +4,7 @@ from uuid import uuid4
 from fastapi import FastAPI, Request
 
 from app.config import get_settings
-from app.routers import commissions, feeds, health, pricing, recommendations
+from app.routers import ai, commissions, feeds, health, pricing, recommendations
 
 SAFE_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 
@@ -13,11 +13,11 @@ def create_app() -> FastAPI:
     settings = get_settings()
 
     app = FastAPI(
-        title="MarketSphere Pricing & Feed Service",
-        version="0.1.0",
+        title="MarketSphere Pricing, Feed & Recommendation Service",
+        version="0.2.0",
         description=(
-            "Step 0 scaffold for pricing, commissions, bulk feeds, "
-            "and recommendations / AI retrieval."
+            "Pricing rules, commissions, bulk feeds, recommendations, "
+            "and grounded AI retrieval service."
         ),
     )
 
@@ -37,13 +37,20 @@ def create_app() -> FastAPI:
     app.include_router(commissions.router)
     app.include_router(feeds.router)
     app.include_router(recommendations.router)
+    app.include_router(ai.router)
 
     @app.get("/", tags=["meta"])
     def root(request: Request):
         return {
             "service": settings.service_name,
-            "version": "0.1.0",
-            "modules": ["pricing", "commissions", "feeds", "recommendations"],
+            "version": "0.2.0",
+            "modules": [
+                "pricing",
+                "commissions",
+                "feeds",
+                "recommendations",
+                "ai",
+            ],
             "request_id": request.state.request_id,
         }
 

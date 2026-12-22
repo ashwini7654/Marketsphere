@@ -1,8 +1,13 @@
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Path, Query, Request
 from pydantic import BaseModel, Field
 
+from app.engines.recommender import (
+    RecommendationEngine,
+    RecommendationResponse,
+    get_recommendation_engine,
+)
 from app.pipeline.knowledge import (
     PipelineCheckpoint,
     PipelineRunReport,
@@ -24,9 +29,36 @@ class PipelineRunPayload(BaseModel):
 def recommendations_status(request: Request) -> ModuleStatusResponse:
     return ModuleStatusResponse(
         module="recommendations",
-        description="AI data preparation, knowledge chunking, and embedding pipeline.",
+        description="Recommendation discovery endpoints and AI knowledge pipeline.",
         request_id=request.state.request_id,
     )
+
+
+@router.get("/trending", response_model=RecommendationResponse)
+def get_trending(
+    category: str | None = Query(default=None, min_length=2, max_length=40),
+    limit: int = Query(default=4, ge=1, le=20),
+    engine: RecommendationEngine = Depends(get_recommendation_engine),
+) -> RecommendationResponse:
+    return engine.recommend_trending(limit=limit, category=category)
+
+
+@router.get("/products/{product_id}", response_model=RecommendationResponse)
+def get_product_recommendations(
+    product_id: str = Path(..., min_length=2, max_length=120, pattern=r"^[A-Za-z0-9_-]+$"),
+    limit: int = Query(default=4, ge=1, le=20),
+    engine: RecommendationEngine = Depends(get_recommendation_engine),
+) -> RecommendationResponse:
+    return engine.recommend_for_product(product_id=product_id, limit=limit)
+
+
+@router.get("/users/{user_id}", response_model=RecommendationResponse)
+def get_user_recommendations(
+    user_id: str = Path(..., min_length=2, max_length=120, pattern=r"^[A-Za-z0-9_-]+$"),
+    limit: int = Query(default=4, ge=1, le=20),
+    engine: RecommendationEngine = Depends(get_recommendation_engine),
+) -> RecommendationResponse:
+    return engine.recommend_for_user(user_id=user_id, limit=limit)
 
 
 @router.post("/pipeline", response_model=PipelineRunReport)

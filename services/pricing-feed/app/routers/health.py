@@ -25,6 +25,9 @@ def ready(request: Request) -> ReadinessResponse:
     return ReadinessResponse(
         service=settings.service_name,
         checks={
+            "recommender": "ready",
+            "retriever": "ready",
+            "ai_provider": "ready" if settings.ai_enabled else "disabled",
             "database": "not_configured",
             "redis": "not_configured",
             "object_storage": "not_configured",
