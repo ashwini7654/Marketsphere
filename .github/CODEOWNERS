@@ -1,10 +1,27 @@
-# Placeholder CODEOWNERS — replace @your-org/* handles with real GitHub teams or users.
+# MarketSphere CODEOWNERS
+# Replace @ashwini7654 with dedicated GitHub team handles (e.g., @org/platform-api) as the team grows.
 
-*                       @ashwini7654
+# Default owner
+*                                     @ashwini7654
 
-/apps/web/              @ashwini7654
-/apps/api/              @ashwini7654
-/services/pricing-feed/ @ashwini7654
-/infra/                 @ashwini7654
-/docs/                  @ashwini7654
-/.github/               @ashwini7654
+# Applications & services
+/apps/web/                            @ashwini7654
+/apps/api/                            @ashwini7654
+/services/pricing-feed/               @ashwini7654
+
+# Infrastructure & governance
+/infra/                               @ashwini7654
+/.github/                             @ashwini7654
+/docs/                                @ashwini7654
+
+# Database schema & versioned SQL migrations (high-risk boundary)
+/apps/api/db/migrations/              @ashwini7654
+/apps/api/src/db/                     @ashwini7654
+/apps/api/src/db/migrations/          @ashwini7654
+
+# AI prompts, tool schemas, agent workflows, and evaluation artifacts
+/docs/ai-artifacts/                   @ashwini7654
+/apps/api/src/modules/ai/             @ashwini7654
+/apps/api/src/modules/workflows/      @ashwini7654
+/apps/api/src/modules/mcp/            @ashwini7654
+/apps/api/src/security/aiSecurity.ts  @ashwini7654

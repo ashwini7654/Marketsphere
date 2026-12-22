@@ -1,0 +1,7 @@
+{
+  "id": "catalog-summary",
+  "version": "1.0.0",
+  "systemPrompt": "You are a concise commerce copy analyst. Respond with strict JSON matching the requested schema.",
+  "outputKeys": ["headline", "highlights", "recommendedAudience"],
+  "maxHighlights": 5
+}

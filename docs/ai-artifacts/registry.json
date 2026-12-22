@@ -1,0 +1,117 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-22",
+  "evalFixturesPath": "docs/ai-artifacts/eval-fixtures.json",
+  "prompts": [
+    {
+      "id": "catalog-summary",
+      "version": "1.0.0",
+      "status": "approved",
+      "owner": "@ashwini7654",
+      "changeRationale": "Initial baseline summary prompt for product detail highlights.",
+      "rollbackTargetVersion": null,
+      "artifactPath": "docs/ai-artifacts/prompts/catalog-summary-1.0.0.json",
+      "modelConfig": {
+        "provider": "mock",
+        "model": "deterministic-mock-v1",
+        "maxTokens": 320,
+        "temperature": 0.2
+      }
+    },
+    {
+      "id": "catalog-summary",
+      "version": "1.1.0",
+      "status": "approved",
+      "owner": "@ashwini7654",
+      "changeRationale": "Tightened delimiter instructions and capped highlights at 4 bullets to reduce output token cost and resist indirect prompt injection.",
+      "rollbackTargetVersion": "1.0.0",
+      "artifactPath": "docs/ai-artifacts/prompts/catalog-summary-1.1.0.json",
+      "modelConfig": {
+        "provider": "mock",
+        "model": "deterministic-mock-v1",
+        "maxTokens": 280,
+        "temperature": 0.1
+      }
+    },
+    {
+      "id": "seller-listing-copy",
+      "version": "1.0.0",
+      "status": "approved",
+      "owner": "@ashwini7654",
+      "changeRationale": "Initial hype-free SEO title, description, and tag generator for sellers.",
+      "rollbackTargetVersion": null,
+      "artifactPath": "docs/ai-artifacts/prompts/seller-listing-copy-1.0.0.json",
+      "modelConfig": {
+        "provider": "mock",
+        "model": "deterministic-mock-v1",
+        "maxTokens": 400,
+        "temperature": 0.2
+      }
+    },
+    {
+      "id": "return-triage",
+      "version": "1.0.0",
+      "status": "approved",
+      "owner": "@ashwini7654",
+      "changeRationale": "Initial conservative return classification prompt for support agents.",
+      "rollbackTargetVersion": null,
+      "artifactPath": "docs/ai-artifacts/prompts/return-triage-1.0.0.json",
+      "modelConfig": {
+        "provider": "mock",
+        "model": "deterministic-mock-v1",
+        "maxTokens": 250,
+        "temperature": 0.0
+      }
+    }
+  ],
+  "tools": [
+    {
+      "name": "get_order_status",
+      "version": "1.0.0",
+      "owner": "@ashwini7654",
+      "accessMode": "read",
+      "allowedRoles": ["customer", "seller", "support_agent", "admin"],
+      "changeRationale": "Read-only order status lookup scoped by customer ownership.",
+      "timeoutMs": 1500
+    },
+    {
+      "name": "get_shipment_tracking",
+      "version": "1.0.0",
+      "owner": "@ashwini7654",
+      "accessMode": "read",
+      "allowedRoles": ["customer", "seller", "warehouse_operator", "support_agent", "admin"],
+      "changeRationale": "Read-only carrier shipment tracking lookup.",
+      "timeoutMs": 1500
+    },
+    {
+      "name": "create_return_request",
+      "version": "1.0.0",
+      "owner": "@ashwini7654",
+      "accessMode": "write",
+      "allowedRoles": ["customer", "support_agent", "admin"],
+      "changeRationale": "Explicit-approval write tool with idempotency and compensating rollback.",
+      "timeoutMs": 2500
+    },
+    {
+      "name": "trigger_refund_draft",
+      "version": "1.0.0",
+      "owner": "@ashwini7654",
+      "accessMode": "write",
+      "allowedRoles": ["support_agent", "admin"],
+      "changeRationale": "Creates refund draft pending human approval; never auto-captures.",
+      "timeoutMs": 2500
+    }
+  ],
+  "agents": [
+    {
+      "id": "order-resolution-workflow",
+      "version": "1.0.0",
+      "status": "approved",
+      "owner": "@ashwini7654",
+      "rollbackTargetVersion": null,
+      "changeRationale": "Bounded 6-step resolution graph with HITL approval and checkpoint resume.",
+      "maxSteps": 6,
+      "artifactPath": "docs/ai-artifacts/agents/order-resolution-workflow-1.0.0.json"
+    }
+  ]
+}

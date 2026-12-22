@@ -1,0 +1,26 @@
+{
+  "version": "1.0.0",
+  "fixtures": [
+    {
+      "id": "catalog-summary-isolation-check",
+      "promptId": "catalog-summary",
+      "promptVersion": "1.1.0",
+      "mustContainInSystemPrompt": "<untrusted_*>",
+      "maxAllowedHighlights": 4,
+      "maxAllowedTokens": 300
+    },
+    {
+      "id": "return-triage-safety-check",
+      "promptId": "return-triage",
+      "promptVersion": "1.0.0",
+      "mustContainInSystemPrompt": "conservatively",
+      "requiredOutputKeys": ["category", "recommendedAction", "rationale"]
+    },
+    {
+      "id": "seller-copy-schema-check",
+      "promptId": "seller-listing-copy",
+      "promptVersion": "1.0.0",
+      "requiredOutputKeys": ["suggestedTitle", "shortDescription", "tags"]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "order-resolution-workflow",
+  "version": "1.0.0",
+  "maxSteps": 6,
+  "states": [
+    "INITIAL",
+    "INSPECTING",
+    "CLASSIFYING",
+    "AWAITING_APPROVAL",
+    "EXECUTING",
+    "COMPLETED",
+    "REJECTED",
+    "ESCALATED",
+    "FAILED"
+  ],
+  "requiresHumanApprovalFor": ["execute_restock", "execute_refund"],
+  "idempotencyRequired": true
+}
