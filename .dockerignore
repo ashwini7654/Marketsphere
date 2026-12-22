@@ -1,0 +1,47 @@
+# Git & editor metadata
+.git
+.github
+.vscode
+.idea
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Dependencies & virtualenvs
+node_modules
+**/node_modules
+.venv
+**/.venv
+venv
+**/venv
+__pycache__
+**/__pycache__
+*.py[cod]
+.pytest_cache
+**/.pytest_cache
+
+# Build artifacts & caches
+.next
+**/.next
+out
+**/out
+dist
+**/dist
+coverage
+**/coverage
+*.tsbuildinfo
+
+# Secrets & local env files
+.env
+**/.env
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Docs & logs
+docs
+logs
+*.log
+npm-debug.log*

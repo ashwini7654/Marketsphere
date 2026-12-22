@@ -1,0 +1,38 @@
+# Production override — removes host port bindings from internal data stores
+# and enforces stricter runtime security defaults.
+# Validate:
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml --env-file infra/.env.example config --quiet
+
+services:
+  postgres:
+    restart: always
+    ports: !reset []
+
+  redis:
+    restart: always
+    ports: !reset []
+
+  pricing-feed:
+    restart: always
+    ports: !reset []
+    environment:
+      APP_ENV: production
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  api:
+    restart: always
+    environment:
+      NODE_ENV: production
+      ALLOW_LEGACY_HEADER_AUTH: "false"
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  web:
+    restart: always
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/apps/web/.next/cache

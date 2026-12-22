@@ -1,66 +1,139 @@
-# MarketSphere local Docker Compose placeholder (Step 0).
-# Copy infra/.env.example to infra/.env before running:
-#   docker compose -f infra/docker-compose.yml --env-file infra/.env up --build
+# MarketSphere local Docker Compose stack (Assessment 09).
+# Validate:
+#   docker compose -f infra/docker-compose.yml --env-file infra/.env.example config --quiet
+# Start core stack:
+#   docker compose -f infra/docker-compose.yml --env-file infra/.env.example up --build
+# Start with reservation expiry worker:
+#   docker compose -f infra/docker-compose.yml --env-file infra/.env.example --profile worker up --build
 
 name: marketsphere
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true
+
+volumes:
+  postgres_data:
+  redis_data:
 
 services:
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-marketsphere}
       POSTGRES_USER: ${POSTGRES_USER:-marketsphere}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-marketsphere_local_only}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-marketsphere} -d ${POSTGRES_DB:-marketsphere}"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - backend
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
 
   pricing-feed:
     build:
       context: ..
       dockerfile: infra/docker/pricing-feed.Dockerfile
+    restart: unless-stopped
     environment:
-      APP_ENV: local
+      APP_ENV: ${APP_ENV:-local}
       PORT: "8000"
       DATABASE_URL: postgresql://${POSTGRES_USER:-marketsphere}:${POSTGRES_PASSWORD:-marketsphere_local_only}@postgres:5432/${POSTGRES_DB:-marketsphere}
-      REDIS_URL: redis://redis:6379/0
-      AI_PROVIDER_API_KEY: ${AI_PROVIDER_API_KEY:-replace-with-placeholder-key}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      AI_ENABLED: ${AI_ENABLED:-true}
+      AI_MODEL_VERSION: ${AI_MODEL:-deterministic-mock-v1}
+      AI_MAX_CONCURRENCY: ${AI_MAX_CONCURRENCY:-4}
+      AI_MAX_RETRIES: ${AI_MAX_RETRIES:-2}
     ports:
-      - "${PRICING_FEED_PORT:-8000}:8000"
+      - "127.0.0.1:${PRICING_FEED_PORT:-8000}:8000"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+    networks:
+      - backend
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
 
   api:
     build:
       context: ..
       dockerfile: infra/docker/api.Dockerfile
+    restart: unless-stopped
     environment:
-      NODE_ENV: development
+      NODE_ENV: ${NODE_ENV:-development}
       PORT: "4000"
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
       DATABASE_URL: postgresql://${POSTGRES_USER:-marketsphere}:${POSTGRES_PASSWORD:-marketsphere_local_only}@postgres:5432/${POSTGRES_DB:-marketsphere}
-      REDIS_URL: redis://redis:6379/0
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       PRICING_FEED_URL: http://pricing-feed:8000
-      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-replace-with-local-dev-secret}
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-replace-with-32-plus-char-random-secret}
+      ALLOW_LEGACY_HEADER_AUTH: ${ALLOW_LEGACY_HEADER_AUTH:-false}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-replace-with-payment-webhook-secret}
+      SHIPPING_WEBHOOK_SECRET: ${SHIPPING_WEBHOOK_SECRET:-replace-with-shipping-webhook-secret}
+      AI_ASSISTANT_ENABLED: ${AI_ASSISTANT_ENABLED:-true}
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      AI_MODEL: ${AI_MODEL:-deterministic-mock-v1}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com/v1}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-5000}
+      AI_MAX_RETRIES: ${AI_MAX_RETRIES:-2}
+      AI_MAX_TOKENS: ${AI_MAX_TOKENS:-400}
+      AI_FALLBACK_TO_MOCK: ${AI_FALLBACK_TO_MOCK:-true}
+      AGENT_WORKFLOW_ENABLED: ${AGENT_WORKFLOW_ENABLED:-true}
     ports:
       - "${API_PORT:-4000}:4000"
     depends_on:
@@ -69,21 +142,99 @@ services:
       redis:
         condition: service_healthy
       pricing-feed:
-        condition: service_started
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
 
   web:
     build:
       context: ..
       dockerfile: infra/docker/web.Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+        NEXT_PUBLIC_AI_ASSISTANT_ENABLED: ${NEXT_PUBLIC_AI_ASSISTANT_ENABLED:-true}
+    restart: unless-stopped
     environment:
-      NODE_ENV: development
+      NODE_ENV: production
       PORT: "3000"
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+      NEXT_PUBLIC_AI_ASSISTANT_ENABLED: ${NEXT_PUBLIC_AI_ASSISTANT_ENABLED:-true}
     ports:
       - "${WEB_PORT:-3000}:3000"
     depends_on:
       api:
-        condition: service_started
+        condition: service_healthy
+    networks:
+      - frontend
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
 
-volumes:
-  postgres_data:
+  expiry-worker:
+    image: node:22-alpine
+    profiles: ["worker"]
+    user: node
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:4000
+      SWEEP_INTERVAL_SECONDS: ${SWEEP_INTERVAL_SECONDS:-60}
+    command:
+      - node
+      - -e
+      - |
+        const url = process.env.API_INTERNAL_URL + "/api/v1/reservations/sweep";
+        const intervalMs = Number(process.env.SWEEP_INTERVAL_SECONDS || 60) * 1000;
+        const fs = require("node:fs");
+        async function sweep() {
+          try {
+            const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+            fs.writeFileSync("/tmp/worker-heartbeat", String(Date.now()));
+            console.log(JSON.stringify({ level: "info", worker: "expiry-sweep", status: res.status }));
+          } catch (err) {
+            console.error(JSON.stringify({ level: "error", worker: "expiry-sweep", message: String(err) }));
+          }
+        }
+        sweep();
+        setInterval(sweep, intervalMs);
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - backend
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "const fs=require('node:fs');const t=Number(fs.readFileSync('/tmp/worker-heartbeat','utf8'));process.exit(Date.now()-t<180000?0:1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
