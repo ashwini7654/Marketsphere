@@ -24,6 +24,14 @@ returnsRouter.get("/", (req, res, next) => {
   try {
     const query = returnsQuerySchema.parse(req.query);
     const filtered = store.returns.filter((ret) => {
+      if (req.actor.role === "customer") {
+        if (
+          !req.actor.email ||
+          ret.customerEmail.toLowerCase() !== req.actor.email.toLowerCase()
+        ) {
+          return false;
+        }
+      }
       if (query.status && ret.status !== query.status) return false;
       if (
         query.orderId &&
@@ -52,6 +60,17 @@ returnsRouter.get("/:id", (req, res, next) => {
     );
     if (!ret) {
       throw new HttpError(404, "NOT_FOUND", "Return request not found.");
+    }
+    if (
+      req.actor.role === "customer" &&
+      (!req.actor.email ||
+        ret.customerEmail.toLowerCase() !== req.actor.email.toLowerCase())
+    ) {
+      throw new HttpError(
+        403,
+        "FORBIDDEN",
+        "You can only access your own return requests.",
+      );
     }
     res.status(200).json({
       item: ret,

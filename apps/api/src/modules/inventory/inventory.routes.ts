@@ -1,16 +1,29 @@
 import { Router } from "express";
 import { store } from "../../data/store";
+import { assertVendorAccess } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errorHandler";
 import { updateInventorySchema } from "./inventory.schemas";
 
 export const inventoryRouter = Router();
 
-inventoryRouter.get("/", (req, res) => {
-  const vendorId =
-    typeof req.query.vendorId === "string" && req.query.vendorId.trim().length > 0
-      ? req.query.vendorId.trim()
-      : undefined;
-  const lowStockOnly = req.query.lowStockOnly === "true";
+inventoryRouter.get("/", (req, res, next) => {
+  try {
+    const queryVendorId =
+      typeof req.query.vendorId === "string" && req.query.vendorId.trim().length > 0
+        ? req.query.vendorId.trim()
+        : undefined;
+    const lowStockOnly = req.query.lowStockOnly === "true";
+
+    let vendorId = queryVendorId;
+    if (req.actor.role === "seller") {
+      if (queryVendorId) {
+        assertVendorAccess(req, queryVendorId);
+      }
+      if (!req.actor.vendorId) {
+        throw new HttpError(403, "FORBIDDEN", "Seller vendor context required.");
+      }
+      vendorId = req.actor.vendorId;
+    }
 
   const rows = [];
   for (const product of store.products) {
@@ -51,6 +64,9 @@ inventoryRouter.get("/", (req, res) => {
     },
     requestId: req.requestId,
   });
+  } catch (err) {
+    next(err);
+  }
 });
 
 inventoryRouter.patch("/:skuId", (req, res, next) => {
@@ -58,6 +74,12 @@ inventoryRouter.patch("/:skuId", (req, res, next) => {
     const found = store.findSku(req.params.skuId);
     if (!found) {
       throw new HttpError(404, "NOT_FOUND", "SKU not found.");
+    }
+    if (
+      req.actor.role !== "anonymous" &&
+      req.actor.role !== "warehouse_operator"
+    ) {
+      assertVendorAccess(req, found.product.vendorId);
     }
 
     const input = updateInventorySchema.parse(req.body);

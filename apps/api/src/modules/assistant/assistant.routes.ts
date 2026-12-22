@@ -5,6 +5,11 @@ import { store } from "../../data/store";
 import type { AssistantCitation } from "../../data/types";
 import { HttpError } from "../../middleware/errorHandler";
 import {
+  detectPromptInjection,
+  redactSensitiveData,
+  sanitizeOutputString,
+} from "../../security/aiSecurity";
+import {
   assistantFeedbackSchema,
   assistantStreamSchema,
 } from "./assistant.schemas";
@@ -157,14 +162,24 @@ assistantRouter.post("/stream", async (req, res, next) => {
     }
 
     const input = assistantStreamSchema.parse(req.body);
-    const { text, citations } = buildGroundedAnswer(input.message, input.context);
+    const safety = detectPromptInjection(input.message);
+    if (!safety.safe) {
+      throw new HttpError(
+        400,
+        "AI_PROMPT_BLOCKED",
+        "Request blocked due to disallowed instructions or active content.",
+      );
+    }
+    const { redacted } = redactSensitiveData(input.message);
+    const { text, citations } = buildGroundedAnswer(redacted, input.context);
+    const safeText = sanitizeOutputString(text);
     const messageId = `msg-${randomUUID().slice(0, 8)}`;
 
     res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
     res.setHeader("Cache-Control", "no-cache, no-transform");
     res.setHeader("X-Accel-Buffering", "no");
 
-    const words = text.split(" ");
+    const words = safeText.split(" ");
     const chunkSize = 4;
     let aborted = false;
     res.on("close", () => {

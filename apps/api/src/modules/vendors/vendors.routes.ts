@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { store } from "../../data/store";
 import type { Product } from "../../data/types";
+import { assertVendorAccess } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errorHandler";
 import { createListingSchema, updateListingSchema } from "./vendors.schemas";
 
@@ -18,10 +19,18 @@ vendorsRouter.get("/", (req, res) => {
 });
 
 sellerProductsRouter.get("/", (req, res) => {
-  const vendorId =
+  const queryVendorId =
     typeof req.query.vendorId === "string" && req.query.vendorId.trim().length > 0
       ? req.query.vendorId.trim()
       : undefined;
+
+  let vendorId = queryVendorId;
+  if (req.actor.role === "seller") {
+    if (queryVendorId) {
+      assertVendorAccess(req, queryVendorId);
+    }
+    vendorId = req.actor.vendorId;
+  }
 
   const items = vendorId
     ? store.products.filter((p) => p.vendorId === vendorId)
@@ -105,6 +114,9 @@ sellerProductsRouter.put("/:id", (req, res, next) => {
 
     const input = updateListingSchema.parse(req.body);
     const existing = store.products[idx];
+    if (req.actor.role !== "anonymous") {
+      assertVendorAccess(req, existing.vendorId);
+    }
 
     const updated: Product = {
       ...existing,

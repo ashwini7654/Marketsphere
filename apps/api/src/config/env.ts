@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import "dotenv/config";
 
 export type AIProviderKind = "mock" | "openai_compatible";
@@ -7,7 +8,18 @@ export interface AppConfig {
   serviceName: string;
   port: number;
   corsOrigin: string;
+  corsOrigins: string[];
   pricingFeedUrl: string;
+  jwtSecret: string;
+  accessTokenTtlSeconds: number;
+  refreshTokenTtlSeconds: number;
+  allowLegacyHeaderAuth: boolean;
+  rateLimitWindowMs: number;
+  authRateLimitMax: number;
+  checkoutRateLimitMax: number;
+  aiRateLimitMax: number;
+  uploadRateLimitMax: number;
+  maxUploadBytes: number;
   aiAssistantEnabled: boolean;
   aiProvider: AIProviderKind;
   aiBaseUrl: string;
@@ -32,12 +44,69 @@ function parseIntInRange(
     : fallback;
 }
 
+const nodeEnv = process.env.NODE_ENV ?? "development";
+const rawCors = process.env.CORS_ORIGIN ?? "http://localhost:3000";
+const corsOrigins = rawCors
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+// Never hard-code a production secret; generate an ephemeral CSPRNG secret if unset outside prod.
+const jwtSecret =
+  process.env.AUTH_JWT_SECRET && process.env.AUTH_JWT_SECRET.trim().length >= 16
+    ? process.env.AUTH_JWT_SECRET.trim()
+    : randomBytes(32).toString("hex");
+
 export const config: AppConfig = {
-  nodeEnv: process.env.NODE_ENV ?? "development",
+  nodeEnv,
   serviceName: "marketsphere-api",
   port: parseIntInRange(process.env.PORT ?? process.env.API_PORT, 4000, 1, 65535),
-  corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:3000",
+  corsOrigin: corsOrigins[0] ?? "http://localhost:3000",
+  corsOrigins,
   pricingFeedUrl: process.env.PRICING_FEED_URL ?? "http://localhost:8000",
+  jwtSecret,
+  accessTokenTtlSeconds: parseIntInRange(
+    process.env.ACCESS_TOKEN_TTL_SECONDS,
+    900,
+    60,
+    3600,
+  ),
+  refreshTokenTtlSeconds: parseIntInRange(
+    process.env.REFRESH_TOKEN_TTL_SECONDS,
+    604800,
+    300,
+    2592000,
+  ),
+  allowLegacyHeaderAuth:
+    process.env.ALLOW_LEGACY_HEADER_AUTH !== undefined
+      ? process.env.ALLOW_LEGACY_HEADER_AUTH === "true"
+      : nodeEnv !== "production",
+  rateLimitWindowMs: parseIntInRange(
+    process.env.RATE_LIMIT_WINDOW_MS,
+    60_000,
+    1000,
+    3_600_000,
+  ),
+  authRateLimitMax: parseIntInRange(process.env.AUTH_RATE_LIMIT_MAX, 20, 1, 500),
+  checkoutRateLimitMax: parseIntInRange(
+    process.env.CHECKOUT_RATE_LIMIT_MAX,
+    30,
+    1,
+    500,
+  ),
+  aiRateLimitMax: parseIntInRange(process.env.AI_RATE_LIMIT_MAX, 30, 1, 500),
+  uploadRateLimitMax: parseIntInRange(
+    process.env.UPLOAD_RATE_LIMIT_MAX,
+    15,
+    1,
+    200,
+  ),
+  maxUploadBytes: parseIntInRange(
+    process.env.MAX_UPLOAD_BYTES,
+    2 * 1024 * 1024,
+    1024,
+    10 * 1024 * 1024,
+  ),
   aiAssistantEnabled: (process.env.AI_ASSISTANT_ENABLED ?? "true") !== "false",
   aiProvider:
     process.env.AI_PROVIDER === "openai_compatible"

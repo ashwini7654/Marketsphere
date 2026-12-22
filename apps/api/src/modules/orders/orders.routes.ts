@@ -2,7 +2,7 @@ import { Router } from "express";
 import { store } from "../../data/store";
 import type { Order, OrderStatus } from "../../data/types";
 import { paginate } from "../../lib/pagination";
-import { requireRole } from "../../middleware/auth";
+import { assertOrderReadAccess, requireRole } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errorHandler";
 import { priceLineItems } from "../cart";
 import {
@@ -87,6 +87,21 @@ ordersRouter.get("/", (req, res, next) => {
     const q = query.q?.toLowerCase();
 
     const filtered = store.orders.filter((order) => {
+      if (req.actor.role === "customer") {
+        if (
+          !req.actor.email ||
+          order.customerEmail.toLowerCase() !== req.actor.email.toLowerCase()
+        ) {
+          return false;
+        }
+      } else if (req.actor.role === "seller") {
+        if (
+          !req.actor.vendorId ||
+          !order.items.some((item) => item.vendorId === req.actor.vendorId)
+        ) {
+          return false;
+        }
+      }
       if (query.status && order.status !== query.status) return false;
       if (
         query.vendorId &&
@@ -128,6 +143,7 @@ ordersRouter.get("/:id", (req, res, next) => {
     if (!order) {
       throw new HttpError(404, "NOT_FOUND", "Order not found.");
     }
+    assertOrderReadAccess(req, order);
     res.status(200).json({
       item: order,
       allowedNextStatuses: ORDER_STATUS_TRANSITIONS[order.status],
@@ -154,7 +170,7 @@ ordersRouter.post("/", (req, res, next) => {
 
 ordersRouter.patch(
   "/:id/status",
-  requireRole("seller", "admin"),
+  requireRole("seller", "warehouse_operator", "admin"),
   (req, res, next) => {
     try {
       const order = store.orders.find(

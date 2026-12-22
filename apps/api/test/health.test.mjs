@@ -50,6 +50,7 @@ describe("apps/api Step 0 endpoints", () => {
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.deepEqual(body.modules, [
+      "auth",
       "vendors",
       "sellers",
       "catalog",
@@ -61,6 +62,7 @@ describe("apps/api Step 0 endpoints", () => {
       "returns",
       "reviews",
       "settlements",
+      "uploads",
       "admin",
       "assistant",
       "ai",

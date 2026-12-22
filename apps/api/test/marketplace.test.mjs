@@ -154,7 +154,9 @@ describe("apps/api Assessment 01 marketplace routes", () => {
   });
 
   it("returns admin overview metrics", async () => {
-    const res = await fetch(`${baseUrl}/api/v1/admin/overview`);
+    const res = await fetch(`${baseUrl}/api/v1/admin/overview`, {
+      headers: { "x-actor-role": "admin" },
+    });
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.ok(body.summary.totalSellers >= 3);
