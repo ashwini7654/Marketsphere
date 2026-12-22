@@ -24,6 +24,10 @@ import {
 const app = createApp();
 
 function createPgliteDbClient(pg) {
+  // PGlite uses a single underlying connection; serialize transactions like
+  // independent PostgreSQL sessions waiting on row locks (`SELECT ... FOR UPDATE`).
+  let txChain = Promise.resolve();
+
   return {
     async query(text, params) {
       const res = await pg.query(text, params);
@@ -32,24 +36,29 @@ function createPgliteDbClient(pg) {
     async exec(sql) {
       return pg.exec(sql);
     },
-    async withTransaction(fn) {
-      await pg.exec("BEGIN");
-      try {
-        const result = await fn({
-          async query(text, params) {
-            const res = await pg.query(text, params);
-            return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length };
-          },
-          async exec(sql) {
-            return pg.exec(sql);
-          },
-        });
-        await pg.exec("COMMIT");
-        return result;
-      } catch (err) {
-        await pg.exec("ROLLBACK");
-        throw err;
-      }
+    withTransaction(fn) {
+      const run = async () => {
+        await pg.exec("BEGIN");
+        try {
+          const result = await fn({
+            async query(text, params) {
+              const res = await pg.query(text, params);
+              return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length };
+            },
+            async exec(sql) {
+              return pg.exec(sql);
+            },
+          });
+          await pg.exec("COMMIT");
+          return result;
+        } catch (err) {
+          await pg.exec("ROLLBACK");
+          throw err;
+        }
+      };
+      const next = txChain.then(run, run);
+      txChain = next.catch(() => undefined);
+      return next;
     },
     async close() {
       await pg.close();
