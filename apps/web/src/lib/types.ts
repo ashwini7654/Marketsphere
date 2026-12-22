@@ -181,3 +181,65 @@ export interface AssistantMessage {
   isStreaming?: boolean;
   isError?: boolean;
 }
+
+export type ReturnStatus =
+  | "requested"
+  | "approved"
+  | "received"
+  | "rejected"
+  | "refunded";
+
+export interface ReturnRequestItem {
+  skuId: string;
+  quantity: number;
+  reason?: string;
+}
+
+export interface ReturnRequest {
+  id: string;
+  orderId: string;
+  customerEmail: string;
+  status: ReturnStatus;
+  items: ReturnRequestItem[];
+  refundAmountCents: number;
+  restockOnRefund: boolean;
+  note?: string;
+  requestedAt: string;
+  updatedAt: string;
+  refundedAt?: string;
+}
+
+export interface Promotion {
+  id: string;
+  code: string;
+  type: "percentage" | "fixed_cents";
+  value: number;
+  description: string;
+  minOrderCents: number;
+  maxDiscountCents?: number;
+  usageLimit?: number;
+  usedCount: number;
+  active: boolean;
+  validFrom?: string;
+  validUntil?: string;
+}
+
+export type SettlementStatus = "pending" | "on_hold" | "approved" | "paid";
+
+export interface Settlement {
+  id: string;
+  vendorId: string;
+  vendorName: string;
+  periodStart: string;
+  periodEnd: string;
+  orderIds: string[];
+  grossCents: number;
+  commissionRateBps: number;
+  commissionCents: number;
+  refundAdjustmentCents: number;
+  netPayoutCents: number;
+  status: SettlementStatus;
+  createdAt: string;
+  updatedAt: string;
+  paidAt?: string;
+}

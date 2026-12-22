@@ -1,5 +1,30 @@
-import { Pool, type PoolClient } from "pg";
+import { Pool, type PoolClient, type PoolConfig } from "pg";
 import type { DbClient, DbExecutor, DbQueryResult, QueryResultRow } from "./types";
+
+/**
+ * Normalizes pg connection options so `sslmode=require` matches standard libpq
+ * semantics (encrypted TLS, works with AWS RDS/Lightsail self-signed chain)
+ * without triggering pg-connection-string deprecation warnings.
+ * Use `sslmode=verify-full` (with a CA bundle) for strict chain verification.
+ */
+export function buildPgConnectionOptions(connectionString: string): PoolConfig {
+  try {
+    const parsed = new URL(connectionString);
+    const sslMode = parsed.searchParams.get("sslmode");
+    const hasCustomCa = Boolean(process.env.PGSSLROOTCERT || process.env.NODE_EXTRA_CA_CERTS);
+    if (sslMode === "require" && !hasCustomCa) {
+      parsed.searchParams.delete("sslmode");
+      parsed.searchParams.delete("uselibpqcompat");
+      return {
+        connectionString: parsed.toString(),
+        ssl: { rejectUnauthorized: false },
+      };
+    }
+  } catch {
+    // Fall back to passing the raw connection string.
+  }
+  return { connectionString };
+}
 
 function wrapPoolClient(client: PoolClient): DbExecutor {
   return {
@@ -18,7 +43,7 @@ function wrapPoolClient(client: PoolClient): DbExecutor {
 
 export function createPgDbClient(connectionString: string): DbClient {
   const pool = new Pool({
-    connectionString,
+    ...buildPgConnectionOptions(connectionString),
     max: 10,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 5_000,

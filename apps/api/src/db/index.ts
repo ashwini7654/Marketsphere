@@ -1,4 +1,5 @@
 export { createPgDbClient } from "./pool";
+export { closeRuntimeDb, getRuntimeDb, setRuntimeDb } from "./runtime";
 export { runMigrations, runSeed } from "./migrate";
 export {
   CheckoutDomainError,

@@ -104,16 +104,28 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Build API (required for golden evaluation harness)
+        run: npm run build:api
 
       - name: Run AI registry & fixture evaluation
         run: npm run eval:ai | tee ai-eval-summary.txt
+
+      - name: Run AI golden evaluation harness
+        run: npm run eval:harness | tee ai-harness-summary.txt
 
       - name: Upload AI evaluation artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ai-eval-report
-          path: ai-eval-summary.txt
+          path: |
+            ai-eval-summary.txt
+            ai-harness-summary.txt
           if-no-files-found: ignore
 
   security:

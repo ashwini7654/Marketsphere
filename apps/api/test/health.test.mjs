@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { createApp } from "../dist/app.js";
+import { config } from "../dist/config/env.js";
 
 let server;
 let baseUrl;
@@ -43,6 +44,23 @@ describe("apps/api Step 0 endpoints", () => {
     const body = await res.json();
     assert.equal(body.status, "ready");
     assert.equal(body.requestId, customId);
+  });
+
+  it("GET /ready returns 503 degraded when a configured dependency is unreachable", async () => {
+    const prevConfigured = config.pricingFeedConfigured;
+    const prevUrl = config.pricingFeedUrl;
+    config.pricingFeedConfigured = true;
+    config.pricingFeedUrl = "http://127.0.0.1:1";
+    try {
+      const res = await fetch(`${baseUrl}/ready`);
+      assert.equal(res.status, 503);
+      const body = await res.json();
+      assert.equal(body.status, "degraded");
+      assert.equal(body.checks.pricingFeed, "unavailable");
+    } finally {
+      config.pricingFeedConfigured = prevConfigured;
+      config.pricingFeedUrl = prevUrl;
+    }
   });
 
   it("GET /api/v1 lists registered module boundaries", async () => {
