@@ -38,6 +38,11 @@ jobs:
           SHORT_SHA=$(echo "${GITHUB_SHA}" | cut -c1-7)
           echo "image_tag=sha-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
 
+      - name: Lowercase repository name for GHCR
+        id: repo
+        run: |
+          echo "lower=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
         with:
@@ -54,9 +59,12 @@ jobs:
           context: .
           file: infra/docker/web.Dockerfile
           push: true
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL || 'https://marketsphere.gatego.in' }}
+            NEXT_PUBLIC_AI_ASSISTANT_ENABLED=true
           tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/web:${{ steps.meta.outputs.image_tag }}
-            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/web:latest
+            ${{ env.REGISTRY }}/${{ steps.repo.outputs.lower }}/web:${{ steps.meta.outputs.image_tag }}
+            ${{ env.REGISTRY }}/${{ steps.repo.outputs.lower }}/web:latest
 
       - name: Build and push api image
         uses: docker/build-push-action@v6
@@ -65,8 +73,8 @@ jobs:
           file: infra/docker/api.Dockerfile
           push: true
           tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/api:${{ steps.meta.outputs.image_tag }}
-            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/api:latest
+            ${{ env.REGISTRY }}/${{ steps.repo.outputs.lower }}/api:${{ steps.meta.outputs.image_tag }}
+            ${{ env.REGISTRY }}/${{ steps.repo.outputs.lower }}/api:latest
 
       - name: Build and push pricing-feed image
         uses: docker/build-push-action@v6
@@ -75,48 +83,59 @@ jobs:
           file: infra/docker/pricing-feed.Dockerfile
           push: true
           tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/pricing-feed:${{ steps.meta.outputs.image_tag }}
-            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/pricing-feed:latest
-
-  deploy-staging:
-    name: Deploy to Staging
-    needs: publish-ghcr
-    runs-on: ubuntu-latest
-    environment: staging
-    steps:
-      - name: Deploy immutable tag to staging
-        env:
-          IMAGE_TAG: ${{ needs.publish-ghcr.outputs.image_tag }}
-        run: |
-          echo "Deploying staging release ${IMAGE_TAG}"
-          echo "Images:"
-          echo "  ${REGISTRY}/${IMAGE_PREFIX}/web:${IMAGE_TAG}"
-          echo "  ${REGISTRY}/${IMAGE_PREFIX}/api:${IMAGE_TAG}"
-          echo "  ${REGISTRY}/${IMAGE_PREFIX}/pricing-feed:${IMAGE_TAG}"
-          echo "Replace this step with your target orchestrator deploy command (e.g., ECS, Cloud Run, Kubernetes)."
-
-      - name: Post-deploy smoke check placeholder
-        run: echo "Probe /health and /ready on staging API and pricing-feed endpoints."
+            ${{ env.REGISTRY }}/${{ steps.repo.outputs.lower }}/pricing-feed:${{ steps.meta.outputs.image_tag }}
+            ${{ env.REGISTRY }}/${{ steps.repo.outputs.lower }}/pricing-feed:latest
 
   deploy-production:
-    name: Deploy to Production (manual approval required)
-    needs: [publish-ghcr, deploy-staging]
+    name: Deploy to EC2 (marketsphere.gatego.in)
+    needs: [publish-ghcr]
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - name: Deploy verified tag to production
+      - name: Deploy immutable tag over SSH
         env:
           IMAGE_TAG: ${{ needs.publish-ghcr.outputs.image_tag }}
+          DEPLOY_HOST: ${{ secrets.EC2_HOST }}
+          DEPLOY_USER: ${{ secrets.EC2_USER }}
+          DEPLOY_KEY: ${{ secrets.EC2_SSH_KEY }}
+          GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN || secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AUTH_JWT_SECRET: ${{ secrets.AUTH_JWT_SECRET }}
+          INTERNAL_SERVICE_TOKEN: ${{ secrets.INTERNAL_SERVICE_TOKEN }}
+          PAYMENT_WEBHOOK_SECRET: ${{ secrets.PAYMENT_WEBHOOK_SECRET }}
+          SHIPPING_WEBHOOK_SECRET: ${{ secrets.SHIPPING_WEBHOOK_SECRET }}
+          DEMO_USER_PASSWORD: ${{ secrets.DEMO_USER_PASSWORD }}
         run: |
-          echo "Promoting staging-verified release ${IMAGE_TAG} to production"
-          echo "Images:"
-          echo "  ${REGISTRY}/${IMAGE_PREFIX}/web:${IMAGE_TAG}"
-          echo "  ${REGISTRY}/${IMAGE_PREFIX}/api:${IMAGE_TAG}"
-          echo "  ${REGISTRY}/${IMAGE_PREFIX}/pricing-feed:${IMAGE_TAG}"
-          echo "Replace this step with your production deploy command (rolling / blue-green)."
+          set -euo pipefail
+          IMAGE_PREFIX_LOWER=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
 
-      - name: Verify production health
-        run: echo "Probe /health and /ready; trigger rollback workflow if checks fail."
+          ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/deploy_key "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<REMOTE
+          set -euo pipefail
+          cd /opt/marketsphere
+          cat <<ENVFILE > .env
+          DATABASE_URL=${DATABASE_URL}
+          AUTH_JWT_SECRET=${AUTH_JWT_SECRET}
+          INTERNAL_SERVICE_TOKEN=${INTERNAL_SERVICE_TOKEN}
+          PAYMENT_WEBHOOK_SECRET=${PAYMENT_WEBHOOK_SECRET}
+          SHIPPING_WEBHOOK_SECRET=${SHIPPING_WEBHOOK_SECRET}
+          DEMO_USER_PASSWORD=${DEMO_USER_PASSWORD}
+          ENVFILE
+          chmod 600 .env
+          echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GHCR_USER}" --password-stdin
+          export IMAGE_PREFIX="${IMAGE_PREFIX_LOWER}"
+          export IMAGE_TAG="${IMAGE_TAG}"
+          docker compose pull
+          docker compose up -d --remove-orphans
+          docker image prune -f
+          sleep 5
+          curl -fsS http://127.0.0.1:4100/health
+          curl -fsS http://127.0.0.1:4100/ready || true
+          REMOTE
+          rm -f ~/.ssh/deploy_key
 
   rollback-production:
     name: Manual Production Rollback
@@ -127,10 +146,26 @@ jobs:
       - name: Roll back production to target tag
         env:
           ROLLBACK_TAG: ${{ inputs.rollback_tag }}
+          DEPLOY_HOST: ${{ secrets.EC2_HOST }}
+          DEPLOY_USER: ${{ secrets.EC2_USER }}
+          DEPLOY_KEY: ${{ secrets.EC2_SSH_KEY }}
+          GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN || secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
         run: |
-          echo "Rolling back production to ${ROLLBACK_TAG}"
-          echo "Images:"
-          echo "  ${REGISTRY}/${IMAGE_PREFIX}/web:${ROLLBACK_TAG}"
-          echo "  ${REGISTRY}/${IMAGE_PREFIX}/api:${ROLLBACK_TAG}"
-          echo "  ${REGISTRY}/${IMAGE_PREFIX}/pricing-feed:${ROLLBACK_TAG}"
-          echo "Replace this step with your orchestrator rollback command and re-verify /health and /ready."
+          set -euo pipefail
+          IMAGE_PREFIX_LOWER=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/deploy_key "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<REMOTE
+          set -euo pipefail
+          cd /opt/marketsphere
+          echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GHCR_USER}" --password-stdin
+          export IMAGE_PREFIX="${IMAGE_PREFIX_LOWER}"
+          export IMAGE_TAG="${ROLLBACK_TAG}"
+          docker compose pull
+          docker compose up -d --remove-orphans
+          curl -fsS http://127.0.0.1:4100/health
+          REMOTE
+          rm -f ~/.ssh/deploy_key
