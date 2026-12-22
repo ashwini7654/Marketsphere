@@ -121,6 +121,7 @@ services:
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       PRICING_FEED_URL: http://pricing-feed:8000
       AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-replace-with-32-plus-char-random-secret}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-replace-with-internal-service-token}
       ALLOW_LEGACY_HEADER_AUTH: ${ALLOW_LEGACY_HEADER_AUTH:-false}
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-replace-with-payment-webhook-secret}
       SHIPPING_WEBHOOK_SECRET: ${SHIPPING_WEBHOOK_SECRET:-replace-with-shipping-webhook-secret}
@@ -202,6 +203,7 @@ services:
     restart: unless-stopped
     environment:
       API_INTERNAL_URL: http://api:4000
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-replace-with-internal-service-token}
       SWEEP_INTERVAL_SECONDS: ${SWEEP_INTERVAL_SECONDS:-60}
     command:
       - node
@@ -209,10 +211,18 @@ services:
       - |
         const url = process.env.API_INTERNAL_URL + "/api/v1/reservations/sweep";
         const intervalMs = Number(process.env.SWEEP_INTERVAL_SECONDS || 60) * 1000;
+        const internalToken = process.env.INTERNAL_SERVICE_TOKEN || "";
         const fs = require("node:fs");
         async function sweep() {
           try {
-            const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+            const res = await fetch(url, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Internal-Service-Token": internalToken,
+              },
+              body: "{}",
+            });
             fs.writeFileSync("/tmp/worker-heartbeat", String(Date.now()));
             console.log(JSON.stringify({ level: "info", worker: "expiry-sweep", status: res.status }));
           } catch (err) {

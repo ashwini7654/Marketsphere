@@ -1,14 +1,22 @@
+import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { requireAuth } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errorHandler";
 import {
   demoUsers,
+  hashPassword,
   tokenStore,
   verifyPassword,
 } from "../../security/tokens";
 
 export const authRouter = Router();
+
+const registerSchema = z.object({
+  name: z.string().trim().min(2, "Name must be at least 2 characters.").max(120),
+  email: z.string().trim().email("Enter a valid email address."),
+  password: z.string().min(8, "Password must be at least 8 characters.").max(128),
+});
 
 const loginSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
@@ -21,6 +29,51 @@ const refreshSchema = z.object({
 
 const logoutSchema = z.object({
   refreshToken: z.string().trim().min(10).optional(),
+});
+
+authRouter.post("/register", (req, res, next) => {
+  try {
+    const input = registerSchema.parse(req.body);
+    const normalizedEmail = input.email.toLowerCase();
+    const exists = demoUsers.some(
+      (u) => u.email.toLowerCase() === normalizedEmail,
+    );
+    if (exists) {
+      throw new HttpError(
+        409,
+        "EMAIL_EXISTS",
+        "An account with this email already exists.",
+      );
+    }
+
+    // Self-registration always assigns least-privilege customer role.
+    const newUser = {
+      id: `usr-${randomUUID().slice(0, 8)}`,
+      email: normalizedEmail,
+      name: input.name,
+      role: "customer" as const,
+      passwordHash: hashPassword(input.password),
+    };
+    demoUsers.push(newUser);
+
+    const pair = tokenStore.issueTokenPair(newUser);
+    res.status(201).json({
+      tokenType: "Bearer",
+      accessToken: pair.accessToken,
+      expiresIn: pair.accessExpiresIn,
+      refreshToken: pair.refreshToken,
+      refreshExpiresIn: pair.refreshExpiresIn,
+      user: {
+        id: newUser.id,
+        email: newUser.email,
+        name: newUser.name,
+        role: newUser.role,
+      },
+      requestId: req.requestId,
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 authRouter.post("/login", (req, res, next) => {

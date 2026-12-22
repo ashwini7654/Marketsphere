@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     port: int = 8000
     log_level: str = "INFO"
     object_storage_bucket: str = "marketsphere-local-feeds"
+    database_url: str | None = None
+    redis_url: str | None = None
 
     # AI query service runtime controls
     ai_enabled: bool = True

@@ -10,6 +10,10 @@ export interface AppConfig {
   corsOrigin: string;
   corsOrigins: string[];
   pricingFeedUrl: string;
+  pricingFeedConfigured: boolean;
+  databaseUrl?: string;
+  redisUrl?: string;
+  internalServiceToken: string;
   jwtSecret: string;
   accessTokenTtlSeconds: number;
   refreshTokenTtlSeconds: number;
@@ -64,6 +68,12 @@ const jwtSecret =
     ? process.env.AUTH_JWT_SECRET.trim()
     : randomBytes(32).toString("hex");
 
+const internalServiceToken =
+  process.env.INTERNAL_SERVICE_TOKEN &&
+  process.env.INTERNAL_SERVICE_TOKEN.trim().length >= 16
+    ? process.env.INTERNAL_SERVICE_TOKEN.trim()
+    : randomBytes(24).toString("hex");
+
 export const config: AppConfig = {
   nodeEnv,
   serviceName: "marketsphere-api",
@@ -71,6 +81,10 @@ export const config: AppConfig = {
   corsOrigin: corsOrigins[0] ?? "http://localhost:3000",
   corsOrigins,
   pricingFeedUrl: process.env.PRICING_FEED_URL ?? "http://localhost:8000",
+  pricingFeedConfigured: Boolean(process.env.PRICING_FEED_URL?.trim()),
+  databaseUrl: process.env.DATABASE_URL?.trim() || undefined,
+  redisUrl: process.env.REDIS_URL?.trim() || undefined,
+  internalServiceToken,
   jwtSecret,
   accessTokenTtlSeconds: parseIntInRange(
     process.env.ACCESS_TOKEN_TTL_SECONDS,

@@ -14,7 +14,10 @@ import {
   Trash2,
   ExternalLink,
   AlertCircle,
+  LogIn,
+  LogOut,
 } from "lucide-react";
+import { useAuth } from "@/providers/AuthProvider";
 import { useCart } from "@/providers/CartProvider";
 import { env } from "@/lib/env";
 import {
@@ -27,8 +30,11 @@ import type { AssistantMessage } from "@/lib/types";
 const NAV_LINKS = [
   { href: "/", label: "Store" },
   { href: "/orders", label: "Orders" },
+  { href: "/returns", label: "Returns" },
+  { href: "/promotions", label: "Promos" },
   { href: "/seller", label: "Seller" },
   { href: "/seller/inventory", label: "Inventory" },
+  { href: "/seller/settlements", label: "Settlements" },
   { href: "/admin", label: "Admin" },
 ] as const;
 
@@ -63,6 +69,7 @@ function getSuggestedPrompts(context: "customer" | "seller" | "admin"): string[]
 export function AppHeader() {
   const pathname = usePathname() ?? "/";
   const { itemCount } = useCart();
+  const { user, logout } = useAuth();
   const [assistantOpen, setAssistantOpen] = useState(false);
 
   return (
@@ -116,6 +123,31 @@ export function AppHeader() {
                 <span>Assistant</span>
               </button>
             ) : null}
+
+            {user ? (
+              <div className="hidden items-center gap-1.5 sm:flex">
+                <span className="rounded-md bg-zinc-100 px-2 py-1 text-[11px] font-medium capitalize text-zinc-700">
+                  {user.role.replace("_", " ")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void logout()}
+                  aria-label="Sign out"
+                  className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Out</span>
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50"
+              >
+                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Sign in</span>
+              </Link>
+            )}
 
             <Link
               href="/cart"

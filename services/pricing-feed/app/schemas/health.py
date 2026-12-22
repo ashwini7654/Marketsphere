@@ -13,7 +13,7 @@ class HealthResponse(BaseModel):
 
 
 class ReadinessResponse(BaseModel):
-    status: Literal["ready"] = "ready"
+    status: Literal["ready", "degraded"] = "ready"
     service: str
     checks: dict[str, str]
     timestamp: datetime

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { CatalogBrowser } from "@/components/CatalogBrowser";
@@ -60,6 +60,11 @@ describe("CatalogBrowser", () => {
 
     expect(await screen.findByText("Arc Wireless Headphones")).toBeInTheDocument();
     expect(screen.getByText("$189.00")).toBeInTheDocument();
+    expect(screen.getByAltText("Arc Wireless Headphones")).toBeInTheDocument();
+
+    const addButton = screen.getByRole("button", { name: "Add to Cart" });
+    await user.click(addButton);
+    expect(await screen.findByRole("button", { name: "Added" })).toBeInTheDocument();
 
     const search = screen.getByLabelText("Search catalog");
     await user.type(search, "nonexistent");
@@ -96,5 +101,34 @@ describe("CatalogBrowser", () => {
       screen.getByText("Something went wrong. Please try again later."),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Error:/)).not.toBeInTheDocument();
+  });
+
+  it("falls back to local category SVG when an image fails to load", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes("/catalog/categories")) {
+        return Promise.resolve(jsonResponse({ categories: [] }));
+      }
+      return Promise.resolve(
+        jsonResponse({
+          items: [
+            {
+              ...sampleProducts[0],
+              imageUrl: "https://broken.example.com/missing.jpg",
+            },
+          ],
+          total: 1,
+        }),
+      );
+    });
+
+    renderWithProviders(<CatalogBrowser />);
+    const img = (await screen.findByAltText(
+      "Arc Wireless Headphones",
+    )) as HTMLImageElement;
+    expect(img.getAttribute("src")).toBe("https://broken.example.com/missing.jpg");
+
+    fireEvent.error(img);
+    expect(img.getAttribute("src")).toBe("/images/fallback-electronics.svg");
   });
 });

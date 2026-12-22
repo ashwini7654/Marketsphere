@@ -1,4 +1,5 @@
 import { env } from "@/lib/env";
+import { getStoredAccessToken } from "@/providers/AuthProvider";
 import type {
   AdminOverviewResponse,
   AssistantCitation,
@@ -7,6 +8,11 @@ import type {
   Order,
   Product,
   ProductCategory,
+  Promotion,
+  ReturnRequest,
+  ReturnStatus,
+  Settlement,
+  SettlementStatus,
   ShippingAddress,
   Vendor,
 } from "@/lib/types";
@@ -59,6 +65,7 @@ async function requestJson<T>(
   path: string,
   init?: RequestInit,
 ): Promise<T> {
+  const token = getStoredAccessToken();
   let response: Response;
   try {
     response = await fetch(`${env.apiUrl}${path}`, {
@@ -66,6 +73,7 @@ async function requestJson<T>(
       headers: {
         Accept: "application/json",
         ...(init?.body ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(init?.headers ?? {}),
       },
       cache: "no-store",
@@ -327,6 +335,88 @@ export function submitAssistantFeedback(payload: {
 }): Promise<{ item: { id: string } }> {
   return requestJson("/api/v1/assistant/feedback", {
     method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+// ── Returns & Refunds ─────────────────────────────────────────────────────────
+export function fetchReturns(params?: {
+  status?: ReturnStatus;
+  orderId?: string;
+}): Promise<{ items: ReturnRequest[]; total: number }> {
+  const qs = new URLSearchParams();
+  if (params?.status) qs.set("status", params.status);
+  if (params?.orderId?.trim()) qs.set("orderId", params.orderId.trim());
+  const query = qs.toString();
+  return requestJson(`/api/v1/returns${query ? `?${query}` : ""}`);
+}
+
+export function createReturnRequest(payload: {
+  orderId: string;
+  customerEmail: string;
+  items: Array<{ skuId: string; quantity: number; reason?: string }>;
+  restockOnRefund?: boolean;
+  note?: string;
+}): Promise<{ item: ReturnRequest }> {
+  return requestJson("/api/v1/returns", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateReturnStatus(
+  id: string,
+  payload: { status: ReturnStatus; note?: string },
+): Promise<{ item: ReturnRequest }> {
+  return requestJson(`/api/v1/returns/${encodeURIComponent(id)}/status`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+// ── Promotions ────────────────────────────────────────────────────────────────
+export function fetchPromotions(activeOnly?: boolean): Promise<{
+  items: Promotion[];
+  total: number;
+}> {
+  const qs = activeOnly ? "?active=true" : "";
+  return requestJson(`/api/v1/promotions${qs}`);
+}
+
+export function validatePromotion(payload: {
+  code: string;
+  subtotalCents: number;
+}): Promise<{
+  valid: boolean;
+  code: string;
+  type: "percentage" | "fixed_cents";
+  discountCents: number;
+  finalSubtotalCents: number;
+}> {
+  return requestJson("/api/v1/promotions/validate", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+// ── Settlements ───────────────────────────────────────────────────────────────
+export function fetchSettlements(params?: {
+  vendorId?: string;
+  status?: SettlementStatus;
+}): Promise<{ items: Settlement[]; total: number }> {
+  const qs = new URLSearchParams();
+  if (params?.vendorId) qs.set("vendorId", params.vendorId);
+  if (params?.status) qs.set("status", params.status);
+  const query = qs.toString();
+  return requestJson(`/api/v1/settlements${query ? `?${query}` : ""}`);
+}
+
+export function updateSettlementStatus(
+  id: string,
+  payload: { status: SettlementStatus },
+): Promise<{ item: Settlement }> {
+  return requestJson(`/api/v1/settlements/${encodeURIComponent(id)}/status`, {
+    method: "PATCH",
     body: JSON.stringify(payload),
   });
 }

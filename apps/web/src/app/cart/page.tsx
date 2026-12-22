@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useCart } from "@/providers/CartProvider";
-import { formatCurrency, getToneClasses } from "@/lib/format";
+import { formatCurrency } from "@/lib/format";
+import { resolveCartItemImage } from "@/lib/productImages";
+import { ProductImage } from "@/components/ProductImage";
 import { EmptyState } from "@/components/StatePanels";
 
 export default function CartPage() {
@@ -61,10 +63,13 @@ export default function CartPage() {
               className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex items-center gap-4">
-                <div
-                  className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-md text-sm font-semibold ${getToneClasses(item.imageTone)}`}
-                >
-                  {item.productName.slice(0, 2).toUpperCase()}
+                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100">
+                  <ProductImage
+                    src={resolveCartItemImage(item)}
+                    alt={item.productName}
+                    category="electronics"
+                    className="h-full w-full object-cover"
+                  />
                 </div>
                 <div className="min-w-0">
                   <Link

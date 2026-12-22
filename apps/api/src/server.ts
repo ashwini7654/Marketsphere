@@ -1,5 +1,6 @@
 import { createApp } from "./app";
 import { config } from "./config/env";
+import { closeRuntimeDb } from "./db";
 
 const app = createApp();
 
@@ -23,7 +24,7 @@ function shutdown(signal: string): void {
     }),
   );
   server.close(() => {
-    process.exit(0);
+    void closeRuntimeDb().finally(() => process.exit(0));
   });
 }
 
