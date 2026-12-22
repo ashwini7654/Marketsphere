@@ -15,7 +15,9 @@ import { CART_MODULE, cartRouter } from "./modules/cart";
 import { CATALOG_MODULE, catalogRouter } from "./modules/catalog";
 import { CHECKOUT_MODULE, checkoutRouter } from "./modules/checkout";
 import { healthRouter } from "./modules/health/health.routes";
+import { INTEGRATIONS_MODULE, integrationsRouter } from "./modules/integrations";
 import { INVENTORY_MODULE, inventoryRouter } from "./modules/inventory";
+import { MCP_MODULE, mcpRouter } from "./modules/mcp";
 import { ORDERS_MODULE, ordersRouter } from "./modules/orders";
 import { PROMOTIONS_MODULE, promotionsRouter } from "./modules/promotions";
 import { RESERVATIONS_MODULE, reservationsRouter } from "./modules/reservations";
@@ -68,7 +70,15 @@ export function createApp() {
     }),
   );
 
-  app.use(express.json({ limit: "4mb" }));
+  app.use(
+    express.json({
+      limit: "4mb",
+      verify: (req, _res, buf) => {
+        (req as express.Request & { rawBody?: string }).rawBody =
+          buf.toString("utf8");
+      },
+    }),
+  );
   app.use(requestIdMiddleware);
   app.use(actorContextMiddleware);
   app.use(requestLoggerMiddleware);
@@ -119,6 +129,8 @@ export function createApp() {
         ASSISTANT_MODULE,
         AI_MODULE,
         WORKFLOWS_MODULE,
+        INTEGRATIONS_MODULE,
+        MCP_MODULE,
       ],
       requestId: req.requestId,
     });
@@ -143,6 +155,8 @@ export function createApp() {
   app.use("/api/v1/assistant", aiLimiter, assistantRouter);
   app.use("/api/v1/ai", aiLimiter, aiRouter);
   app.use("/api/v1/workflows", aiLimiter, workflowsRouter);
+  app.use("/api/v1/integrations", integrationsRouter);
+  app.use("/api/v1/mcp", aiLimiter, mcpRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

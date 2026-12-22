@@ -31,6 +31,11 @@ export interface AppConfig {
   aiMaxInputChars: number;
   aiFallbackToMock: boolean;
   agentWorkflowEnabled: boolean;
+  paymentWebhookSecret: string;
+  shippingWebhookSecret: string;
+  integrationTimeoutMs: number;
+  integrationMaxRetries: number;
+  integrationBaseBackoffMs: number;
 }
 
 function parseIntInRange(
@@ -125,4 +130,30 @@ export const config: AppConfig = {
   aiMaxInputChars: parseIntInRange(process.env.AI_MAX_INPUT_CHARS, 4000, 200, 16000),
   aiFallbackToMock: (process.env.AI_FALLBACK_TO_MOCK ?? "true") !== "false",
   agentWorkflowEnabled: (process.env.AGENT_WORKFLOW_ENABLED ?? "true") !== "false",
+  paymentWebhookSecret:
+    process.env.PAYMENT_WEBHOOK_SECRET && process.env.PAYMENT_WEBHOOK_SECRET.trim().length >= 8
+      ? process.env.PAYMENT_WEBHOOK_SECRET.trim()
+      : randomBytes(24).toString("hex"),
+  shippingWebhookSecret:
+    process.env.SHIPPING_WEBHOOK_SECRET && process.env.SHIPPING_WEBHOOK_SECRET.trim().length >= 8
+      ? process.env.SHIPPING_WEBHOOK_SECRET.trim()
+      : randomBytes(24).toString("hex"),
+  integrationTimeoutMs: parseIntInRange(
+    process.env.INTEGRATION_TIMEOUT_MS,
+    3000,
+    50,
+    30000,
+  ),
+  integrationMaxRetries: parseIntInRange(
+    process.env.INTEGRATION_MAX_RETRIES,
+    2,
+    0,
+    4,
+  ),
+  integrationBaseBackoffMs: parseIntInRange(
+    process.env.INTEGRATION_BASE_BACKOFF_MS,
+    20,
+    5,
+    500,
+  ),
 };

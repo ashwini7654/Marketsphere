@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:seed": "tsx scripts/db-seed.ts",
-    "test": "npm run build && node --test test/health.test.mjs test/marketplace.test.mjs test/commerce.test.mjs test/database.test.mjs test/security.test.mjs test/reservations.test.mjs",
+    "test": "npm run build && node --test test/health.test.mjs test/marketplace.test.mjs test/commerce.test.mjs test/database.test.mjs test/security.test.mjs test/reservations.test.mjs test/integrations.test.mjs",
     "clean": "node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true});\""
   },
   "dependencies": {

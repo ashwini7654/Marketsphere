@@ -68,6 +68,8 @@ describe("apps/api Step 0 endpoints", () => {
       "assistant",
       "ai",
       "workflows",
+      "integrations",
+      "mcp",
     ]);
   });
 
