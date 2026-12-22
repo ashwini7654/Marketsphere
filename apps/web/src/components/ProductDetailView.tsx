@@ -5,8 +5,13 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Check, ShoppingCart, Star } from "lucide-react";
 import { ApiClientError, fetchProductById } from "@/lib/api";
-import { formatCurrency, getToneClasses } from "@/lib/format";
+import { formatCurrency } from "@/lib/format";
+import {
+  getCategoryBadgeClasses,
+  resolveProductImage,
+} from "@/lib/productImages";
 import { useCart } from "@/providers/CartProvider";
+import { ProductImage } from "@/components/ProductImage";
 import { ErrorState, LoadingRows } from "@/components/StatePanels";
 import { StatusPill } from "@/components/StatusPill";
 
@@ -76,6 +81,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
         skuLabel: activeSku.label,
         priceCents: activeSku.priceCents,
         maxStock: activeSku.stock,
+        imageUrl: resolveProductImage(product),
         imageTone: product.imageTone,
       },
       quantity,
@@ -96,16 +102,20 @@ export function ProductDetailView({ productId }: { productId: string }) {
 
       <div className="grid gap-8 lg:grid-cols-12">
         <div className="lg:col-span-6">
-          <div
-            className={`flex aspect-[4/3] flex-col items-center justify-center rounded-lg border border-zinc-200 ${getToneClasses(product.imageTone)}`}
-          >
-            <span className="font-mono text-xs uppercase tracking-widest opacity-70">
+          <div className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100 shadow-sm">
+            <ProductImage
+              src={resolveProductImage(product)}
+              alt={product.name}
+              category={product.category}
+              priority
+              className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
+            />
+            <span
+              className={`absolute left-4 top-4 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wider backdrop-blur-sm ${getCategoryBadgeClasses(product.category)}`}
+            >
               {product.category}
             </span>
-            <span className="mt-2 text-5xl font-semibold tracking-tight opacity-30">
-              {product.name.slice(0, 2).toUpperCase()}
-            </span>
-            <span className="mt-4 font-mono text-xs opacity-60">
+            <span className="absolute bottom-4 right-4 rounded-md bg-zinc-900/75 px-2.5 py-1 font-mono text-[11px] font-medium text-white backdrop-blur-sm">
               {activeSku.code}
             </span>
           </div>

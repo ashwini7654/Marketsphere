@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="600" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#eef2ff"/>
+      <stop offset="1" stop-color="#e0e7ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="400" cy="275" r="110" fill="#c7d2fe" fill-opacity="0.5"/>
+  <rect x="292" y="210" width="216" height="128" rx="14" stroke="#3730a3" stroke-width="14" fill="#ffffff" fill-opacity="0.7"/>
+  <path d="M368 338l-16 34h96l-16-34" stroke="#3730a3" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="400" y="455" text-anchor="middle" fill="#3730a3" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" letter-spacing="3">OFFICE &amp; DESK</text>
+</svg>

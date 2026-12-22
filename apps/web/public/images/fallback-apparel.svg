@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="600" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffbeb"/>
+      <stop offset="1" stop-color="#fde68a" stop-opacity="0.55"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="400" cy="275" r="110" fill="#fcd34d" fill-opacity="0.35"/>
+  <path d="M352 195l48 26 48-26 56 38-28 52-24-14v102H348V271l-24 14-28-52 56-38z" fill="#78350f" fill-opacity="0.85"/>
+  <text x="400" y="455" text-anchor="middle" fill="#78350f" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" letter-spacing="3">APPAREL</text>
+</svg>

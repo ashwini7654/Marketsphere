@@ -52,6 +52,7 @@ export interface Product {
   description: string;
   specs: Array<{ key: string; value: string }>;
   status: ListingStatus;
+  imageUrl?: string;
   imageTone: string;
   rating: number;
   reviewCount: number;
@@ -84,6 +85,7 @@ export interface CartItem {
   skuLabel: string;
   priceCents: number;
   maxStock: number;
+  imageUrl?: string;
   imageTone: string;
   quantity: number;
 }
