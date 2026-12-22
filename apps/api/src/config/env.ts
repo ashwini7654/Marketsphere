@@ -30,6 +30,7 @@ export interface AppConfig {
   aiMaxTokens: number;
   aiMaxInputChars: number;
   aiFallbackToMock: boolean;
+  agentWorkflowEnabled: boolean;
 }
 
 function parseIntInRange(
@@ -123,4 +124,5 @@ export const config: AppConfig = {
   aiMaxTokens: parseIntInRange(process.env.AI_MAX_TOKENS, 400, 32, 2048),
   aiMaxInputChars: parseIntInRange(process.env.AI_MAX_INPUT_CHARS, 4000, 200, 16000),
   aiFallbackToMock: (process.env.AI_FALLBACK_TO_MOCK ?? "true") !== "false",
+  agentWorkflowEnabled: (process.env.AGENT_WORKFLOW_ENABLED ?? "true") !== "false",
 };

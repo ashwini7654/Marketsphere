@@ -18,6 +18,7 @@ import { healthRouter } from "./modules/health/health.routes";
 import { INVENTORY_MODULE, inventoryRouter } from "./modules/inventory";
 import { ORDERS_MODULE, ordersRouter } from "./modules/orders";
 import { PROMOTIONS_MODULE, promotionsRouter } from "./modules/promotions";
+import { RESERVATIONS_MODULE, reservationsRouter } from "./modules/reservations";
 import { RETURNS_MODULE, returnsRouter } from "./modules/returns";
 import { REVIEWS_MODULE, reviewsRouter } from "./modules/reviews";
 import { SELLERS_MODULE, sellersRouter } from "./modules/sellers";
@@ -28,6 +29,7 @@ import {
   VENDORS_MODULE,
   vendorsRouter,
 } from "./modules/vendors";
+import { WORKFLOWS_MODULE, workflowsRouter } from "./modules/workflows";
 
 export function createApp() {
   const app = express();
@@ -106,6 +108,7 @@ export function createApp() {
         CART_MODULE,
         CHECKOUT_MODULE,
         INVENTORY_MODULE,
+        RESERVATIONS_MODULE,
         ORDERS_MODULE,
         PROMOTIONS_MODULE,
         RETURNS_MODULE,
@@ -115,6 +118,7 @@ export function createApp() {
         ADMIN_MODULE,
         ASSISTANT_MODULE,
         AI_MODULE,
+        WORKFLOWS_MODULE,
       ],
       requestId: req.requestId,
     });
@@ -128,6 +132,7 @@ export function createApp() {
   app.use("/api/v1/checkout", checkoutLimiter, checkoutRouter);
   app.use("/api/v1/seller/products", sellerProductsRouter);
   app.use("/api/v1/seller/inventory", inventoryRouter);
+  app.use("/api/v1/reservations", reservationsRouter);
   app.use("/api/v1/orders", ordersRouter);
   app.use("/api/v1/promotions", promotionsRouter);
   app.use("/api/v1/returns", returnsRouter);
@@ -137,6 +142,7 @@ export function createApp() {
   app.use("/api/v1/admin", adminRouter);
   app.use("/api/v1/assistant", aiLimiter, assistantRouter);
   app.use("/api/v1/ai", aiLimiter, aiRouter);
+  app.use("/api/v1/workflows", aiLimiter, workflowsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

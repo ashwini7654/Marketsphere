@@ -5,6 +5,15 @@ export {
   executeTransactionalCheckout,
 } from "./checkoutRepository";
 export {
+  commitReservationInDb,
+  releaseReservationInDb,
+  RESERVATION_TRANSITIONS,
+  ReservationError,
+  reserveStockInDb,
+  restockVariantInDb,
+  sweepExpiredReservationsInDb,
+} from "./reservationRepository";
+export {
   chunkText,
   computeContentHash,
   DeterministicEmbeddingProvider,

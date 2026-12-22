@@ -57,6 +57,7 @@ describe("apps/api Step 0 endpoints", () => {
       "cart",
       "checkout",
       "inventory",
+      "reservations",
       "orders",
       "promotions",
       "returns",
@@ -66,6 +67,7 @@ describe("apps/api Step 0 endpoints", () => {
       "admin",
       "assistant",
       "ai",
+      "workflows",
     ]);
   });
 
