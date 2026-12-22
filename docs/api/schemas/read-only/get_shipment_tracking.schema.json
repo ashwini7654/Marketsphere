@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ashwini7654/Marketsphere/docs/api/schemas/read-only/get_shipment_tracking.schema.json",
+  "title": "get_shipment_tracking",
+  "description": "Read-only MCP tool for retrieving shipment status and event count by carrier tracking number.",
+  "x-marketsphere-access-mode": "read",
+  "x-marketsphere-allowed-roles": ["customer", "seller", "warehouse_operator", "support_agent", "admin"],
+  "x-marketsphere-timeout-ms": 1500,
+  "type": "object",
+  "required": ["input", "output"],
+  "properties": {
+    "input": {
+      "type": "object",
+      "required": ["trackingNumber"],
+      "additionalProperties": false,
+      "properties": {
+        "trackingNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "examples": ["MS-1A2B3C4D"]
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": ["trackingNumber", "status", "orderId", "eventCount"],
+      "additionalProperties": false,
+      "properties": {
+        "trackingNumber": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["label_created", "in_transit", "delivered", "exception"]
+        },
+        "orderId": { "type": "string" },
+        "eventCount": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

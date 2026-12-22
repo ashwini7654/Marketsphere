@@ -1,0 +1,197 @@
+{
+  "info": {
+    "name": "MarketSphere Marketplace API",
+    "description": "Ready-to-import Postman v2.1.0 collection matching docs/api/openapi.json.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000" },
+    { "key": "accessToken", "value": "" },
+    { "key": "sellerId", "value": "vnd-northstar" },
+    { "key": "idempotencyKey", "value": "idem-postman-001" },
+    { "key": "orderId", "value": "ORD-1042" },
+    { "key": "reservationId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"admin@marketsphere.example\",\"password\":\"MarketSphere!Dev2026\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalog & Sellers",
+      "item": [
+        {
+          "name": "List Products",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/catalog/products?page=1&limit=20" }
+        },
+        {
+          "name": "List Sellers",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/sellers?page=1&limit=20" }
+        },
+        {
+          "name": "Seller Products",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/seller/products?vendorId={{sellerId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Inventory & Reservations",
+      "item": [
+        {
+          "name": "Reserve Stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skuId\":\"sku-arc-blk\",\"quantity\":1,\"ttlSeconds\":900}"
+            },
+            "url": "{{baseUrl}}/api/v1/reservations"
+          }
+        },
+        {
+          "name": "Commit Reservation",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "commit-{{idempotencyKey}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"orderId\":\"{{orderId}}\"}" },
+            "url": "{{baseUrl}}/api/v1/reservations/{{reservationId}}/commit"
+          }
+        },
+        {
+          "name": "Sweep Expired Reservations",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/reservations/sweep" }
+        }
+      ]
+    },
+    {
+      "name": "Cart, Checkout & Orders",
+      "item": [
+        { "name": "Get Cart", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/cart" } },
+        {
+          "name": "Checkout Preview",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"items\":[{\"skuId\":\"sku-arc-blk\",\"quantity\":1}],\"promoCode\":\"WELCOME10\"}" },
+            "url": "{{baseUrl}}/api/v1/checkout/preview"
+          }
+        },
+        {
+          "name": "Get Order",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/orders/{{orderId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Promotions, Returns, Reviews & Settlements",
+      "item": [
+        { "name": "List Promotions", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/promotions" } },
+        { "name": "List Returns", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/returns" } },
+        { "name": "List Reviews", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/reviews" } },
+        {
+          "name": "List Settlements",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/settlements?vendorId={{sellerId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Integrations & Webhooks",
+      "item": [
+        {
+          "name": "Create Payment Intent",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "pi-{{idempotencyKey}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"orderId\":\"{{orderId}}\",\"amountCents\":18900}" },
+            "url": "{{baseUrl}}/api/v1/integrations/payments/intents"
+          }
+        },
+        {
+          "name": "Create Shipment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "shp-{{idempotencyKey}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"orderId\":\"{{orderId}}\",\"carrier\":\"MarketShip\",\"serviceLevel\":\"express\"}" },
+            "url": "{{baseUrl}}/api/v1/integrations/shipping/shipments"
+          }
+        }
+      ]
+    },
+    {
+      "name": "AI, Workflows & MCP",
+      "item": [
+        { "name": "List AI Templates", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/ai/templates" } },
+        {
+          "name": "Generate Catalog Summary",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"templateId\":\"catalog-summary\",\"input\":{\"productName\":\"Arc Wireless Headphones\",\"category\":\"electronics\",\"description\":\"Closed-back Bluetooth headphones with adaptive ANC.\",\"priceCents\":18900}}"
+            },
+            "url": "{{baseUrl}}/api/v1/ai/generate"
+          }
+        },
+        { "name": "List MCP Tools", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/mcp/tools" } },
+        {
+          "name": "Invoke MCP Tool (get_order_status)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"toolName\":\"get_order_status\",\"args\":{\"orderId\":\"{{orderId}}\"}}" },
+            "url": "{{baseUrl}}/api/v1/mcp/invoke"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ashwini7654/Marketsphere/docs/api/schemas/write/create_return_request.schema.json",
+  "title": "create_return_request",
+  "description": "Write MCP tool that opens a return request for a delivered order. Requires explicitApproval: true and an idempotencyKey; supports compensating rollback on downstream failure.",
+  "x-marketsphere-access-mode": "write",
+  "x-marketsphere-allowed-roles": ["customer", "support_agent", "admin"],
+  "x-marketsphere-requires-explicit-approval": true,
+  "x-marketsphere-requires-idempotency-key": true,
+  "x-marketsphere-timeout-ms": 2500,
+  "type": "object",
+  "required": ["input", "output"],
+  "properties": {
+    "input": {
+      "type": "object",
+      "required": ["orderId", "skuId", "quantity", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "orderId": { "type": "string", "minLength": 3, "maxLength": 40, "examples": ["ORD-1041"] },
+        "skuId": { "type": "string", "minLength": 2, "maxLength": 80, "examples": ["sku-ktl-blk"] },
+        "quantity": { "type": "integer", "minimum": 1, "maximum": 20, "examples": [1] },
+        "reason": { "type": "string", "minLength": 5, "maxLength": 240, "examples": ["Transit damage on lid"] },
+        "simulatePostWriteFailure": { "type": "boolean" }
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": ["returnId", "orderId", "status", "refundAmountCents"],
+      "additionalProperties": false,
+      "properties": {
+        "returnId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "status": { "type": "string", "enum": ["requested"] },
+        "refundAmountCents": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

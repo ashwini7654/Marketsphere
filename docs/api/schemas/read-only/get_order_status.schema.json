@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ashwini7654/Marketsphere/docs/api/schemas/read-only/get_order_status.schema.json",
+  "title": "get_order_status",
+  "description": "Read-only MCP tool for looking up order status and latest fulfillment milestone. Customers may only query their own orders.",
+  "x-marketsphere-access-mode": "read",
+  "x-marketsphere-allowed-roles": ["customer", "seller", "support_agent", "admin"],
+  "x-marketsphere-timeout-ms": 1500,
+  "type": "object",
+  "required": ["input", "output"],
+  "properties": {
+    "input": {
+      "type": "object",
+      "required": ["orderId"],
+      "additionalProperties": false,
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "examples": ["ORD-1042"]
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": ["orderId", "status", "totalCents", "latestLocation"],
+      "additionalProperties": false,
+      "properties": {
+        "orderId": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "packed", "shipped", "delivered", "cancelled"]
+        },
+        "totalCents": { "type": "integer", "minimum": 0 },
+        "latestLocation": { "type": "string" }
+      }
+    }
+  }
+}

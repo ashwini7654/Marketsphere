@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ashwini7654/Marketsphere/docs/api/schemas/write/trigger_refund_draft.schema.json",
+  "title": "trigger_refund_draft",
+  "description": "Write MCP tool that creates a refund draft pending human approval (never auto-captures). Requires explicitApproval: true and an idempotencyKey.",
+  "x-marketsphere-access-mode": "write",
+  "x-marketsphere-allowed-roles": ["support_agent", "admin"],
+  "x-marketsphere-requires-explicit-approval": true,
+  "x-marketsphere-requires-idempotency-key": true,
+  "x-marketsphere-timeout-ms": 2500,
+  "type": "object",
+  "required": ["input", "output"],
+  "properties": {
+    "input": {
+      "type": "object",
+      "required": ["orderId", "amountCents", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "orderId": { "type": "string", "minLength": 3, "maxLength": 40, "examples": ["ORD-1041"] },
+        "amountCents": { "type": "integer", "minimum": 1, "maximum": 1000000, "examples": [2500] },
+        "reason": { "type": "string", "minLength": 5, "maxLength": 240, "examples": ["Partial goodwill refund for packaging dent"] }
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": ["draftId", "orderId", "amountCents", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "draftId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "amountCents": { "type": "integer", "minimum": 1 },
+        "status": { "type": "string", "const": "draft_pending_approval" }
+      }
+    }
+  }
+}

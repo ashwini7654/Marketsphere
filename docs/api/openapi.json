@@ -1,0 +1,764 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MarketSphere Marketplace API",
+    "version": "0.4.0",
+    "description": "Multi-vendor commerce, inventory reservation, security, third-party integrations, AI orchestration, stateful workflow, and MCP tool-calling API.",
+    "contact": {
+      "name": "MarketSphere Platform Team",
+      "url": "https://github.com/ashwini7654/Marketsphere"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:4000",
+      "description": "Local development API"
+    }
+  ],
+  "tags": [
+    { "name": "Health" },
+    { "name": "Auth" },
+    { "name": "Sellers" },
+    { "name": "Catalog" },
+    { "name": "Inventory" },
+    { "name": "Reservations" },
+    { "name": "Cart" },
+    { "name": "Checkout" },
+    { "name": "Orders" },
+    { "name": "Promotions" },
+    { "name": "Returns" },
+    { "name": "Reviews" },
+    { "name": "Settlements" },
+    { "name": "Uploads" },
+    { "name": "Admin" },
+    { "name": "Integrations" },
+    { "name": "Assistant" },
+    { "name": "AI" },
+    { "name": "Workflows" },
+    { "name": "MCP" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Short-lived HS256 JWT access token returned by POST /api/v1/auth/login."
+      },
+      "webhookSignature": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Webhook-Signature",
+        "description": "HMAC-SHA256 hex signature over the raw request body (optional sha256= prefix)."
+      }
+    },
+    "headers": {
+      "X-Request-Id": {
+        "description": "Request correlation ID echoed on every response.",
+        "schema": { "type": "string" }
+      },
+      "RateLimit-Limit": {
+        "description": "Maximum requests permitted in the current window.",
+        "schema": { "type": "integer" }
+      },
+      "RateLimit-Remaining": {
+        "description": "Remaining requests in the current window.",
+        "schema": { "type": "integer" }
+      },
+      "RateLimit-Reset": {
+        "description": "Seconds until the rate-limit window resets.",
+        "schema": { "type": "integer" }
+      },
+      "Retry-After": {
+        "description": "Seconds to wait before retrying after a 429 response.",
+        "schema": { "type": "integer" }
+      }
+    },
+    "parameters": {
+      "Page": {
+        "name": "page",
+        "in": "query",
+        "schema": { "type": "integer", "minimum": 1, "default": 1 }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "description": "Prevents duplicate side effects on retries."
+      }
+    },
+    "schemas": {
+      "ErrorEnvelope": {
+        "type": "object",
+        "required": ["error", "requestId"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": { "type": "string", "example": "VALIDATION_ERROR" },
+              "message": { "type": "string", "example": "Please check the highlighted fields and try again." },
+              "fieldErrors": {
+                "type": "object",
+                "additionalProperties": { "type": "string" }
+              }
+            }
+          },
+          "requestId": { "type": "string", "example": "req-91d2f4" }
+        }
+      },
+      "Pagination": {
+        "type": "object",
+        "properties": {
+          "page": { "type": "integer", "example": 1 },
+          "limit": { "type": "integer", "example": 20 },
+          "total": { "type": "integer", "example": 8 },
+          "totalPages": { "type": "integer", "example": 1 },
+          "hasNext": { "type": "boolean", "example": false },
+          "hasPrev": { "type": "boolean", "example": false }
+        }
+      },
+      "ProductSku": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "example": "sku-arc-blk" },
+          "code": { "type": "string", "example": "NS-ARC-BLK" },
+          "label": { "type": "string", "example": "Matte Black" },
+          "priceCents": { "type": "integer", "example": 18900 },
+          "stock": { "type": "integer", "example": 28 },
+          "lowStockThreshold": { "type": "integer", "example": 8 }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "example": "prd-arc-headphones" },
+          "vendorId": { "type": "string", "example": "vnd-northstar" },
+          "name": { "type": "string", "example": "Arc Wireless Headphones" },
+          "category": { "type": "string", "enum": ["electronics", "home", "apparel", "office"] },
+          "status": { "type": "string", "enum": ["active", "draft", "archived"] },
+          "skus": { "type": "array", "items": { "$ref": "#/components/schemas/ProductSku" } }
+        }
+      },
+      "ShippingAddress": {
+        "type": "object",
+        "required": ["fullName", "email", "addressLine1", "city", "state", "postalCode", "country"],
+        "properties": {
+          "fullName": { "type": "string", "example": "Riya Patel" },
+          "email": { "type": "string", "format": "email", "example": "riya.patel@example.com" },
+          "addressLine1": { "type": "string", "example": "418 Market St" },
+          "city": { "type": "string", "example": "San Francisco" },
+          "state": { "type": "string", "example": "CA" },
+          "postalCode": { "type": "string", "example": "94105" },
+          "country": { "type": "string", "example": "US" }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Validation or safety check failure (400).",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } }
+      },
+      "Unauthorized": {
+        "description": "Missing, invalid, expired, or revoked credentials (401).",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } }
+      },
+      "Forbidden": {
+        "description": "Insufficient RBAC role or cross-tenant/cross-customer access denied (403).",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } }
+      },
+      "NotFound": {
+        "description": "Requested resource does not exist (404).",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } }
+      },
+      "Conflict": {
+        "description": "State-transition, duplicate key, refund cap, or insufficient-stock conflict (409).",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } }
+      },
+      "RateLimited": {
+        "description": "Too many requests in the current window (429).",
+        "headers": {
+          "RateLimit-Limit": { "$ref": "#/components/headers/RateLimit-Limit" },
+          "RateLimit-Remaining": { "$ref": "#/components/headers/RateLimit-Remaining" },
+          "RateLimit-Reset": { "$ref": "#/components/headers/RateLimit-Reset" },
+          "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+        },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Liveness check",
+        "responses": { "200": { "description": "Service is alive" } }
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Readiness check",
+        "responses": { "200": { "description": "Dependency readiness status" } }
+      }
+    },
+    "/api/v1": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "API metadata and registered modules",
+        "responses": { "200": { "description": "API version and module list" } }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Authenticate and issue short-lived HS256 JWT + rotating refresh token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string" }
+                }
+              },
+              "example": { "email": "admin@marketsphere.example", "password": "<env-demo-password>" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Token pair issued" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Rotate refresh token (revokes entire family on replay)",
+        "responses": {
+          "200": { "description": "Rotated token pair" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Revoke current access token and optional refresh token family",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Logged out" } }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Return authenticated user context",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Current user profile" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/vendors": {
+      "get": {
+        "tags": ["Sellers"],
+        "summary": "List vendors (Assessment 01 endpoint)",
+        "responses": { "200": { "description": "Vendor list" } }
+      }
+    },
+    "/api/v1/sellers": {
+      "get": {
+        "tags": ["Sellers"],
+        "summary": "List sellers with filtering and pagination",
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/Limit" },
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "name": "q", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Paginated seller list" } }
+      }
+    },
+    "/api/v1/sellers/onboard": {
+      "post": {
+        "tags": ["Sellers"],
+        "summary": "Submit seller onboarding application",
+        "responses": {
+          "201": { "description": "Seller created in pending_review" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/api/v1/sellers/{id}": {
+      "get": {
+        "tags": ["Sellers"],
+        "summary": "Get seller by ID",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Seller record" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/api/v1/sellers/{id}/status": {
+      "patch": {
+        "tags": ["Sellers"],
+        "summary": "Transition seller onboarding status (admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "Status updated" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/api/v1/catalog/categories": {
+      "get": {
+        "tags": ["Catalog"],
+        "summary": "List categories and active item counts",
+        "responses": { "200": { "description": "Category summaries" } }
+      }
+    },
+    "/api/v1/catalog/products": {
+      "get": {
+        "tags": ["Catalog"],
+        "summary": "Search, filter, sort, and paginate active catalog products",
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/Limit" },
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          { "name": "vendorId", "in": "query", "schema": { "type": "string" } },
+          { "name": "minPrice", "in": "query", "schema": { "type": "number" } },
+          { "name": "maxPrice", "in": "query", "schema": { "type": "number" } },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["featured", "price_asc", "price_desc", "rating_desc"] } }
+        ],
+        "responses": { "200": { "description": "Paginated product list" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      }
+    },
+    "/api/v1/catalog/products/{id}": {
+      "get": {
+        "tags": ["Catalog"],
+        "summary": "Get product detail and SKUs",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Product detail" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/api/v1/catalog/products/{id}/skus": {
+      "post": {
+        "tags": ["Catalog"],
+        "summary": "Add SKU variant to owning seller product",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "201": { "description": "SKU created" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/api/v1/catalog/products/{id}/skus/{skuId}": {
+      "patch": {
+        "tags": ["Catalog"],
+        "summary": "Update SKU variant fields (owning seller or admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "skuId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "SKU updated" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/api/v1/seller/products": {
+      "get": { "tags": ["Catalog"], "summary": "List seller listings", "responses": { "200": { "description": "Listings" } } },
+      "post": { "tags": ["Catalog"], "summary": "Create seller listing with SKUs", "responses": { "201": { "description": "Listing created" }, "400": { "$ref": "#/components/responses/BadRequest" } } }
+    },
+    "/api/v1/seller/products/{id}": {
+      "put": {
+        "tags": ["Catalog"],
+        "summary": "Update seller listing (enforces seller ownership when authenticated)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Listing updated" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/api/v1/seller/inventory": {
+      "get": { "tags": ["Inventory"], "summary": "List SKU-level stock and alerts", "responses": { "200": { "description": "Inventory rows" } } }
+    },
+    "/api/v1/seller/inventory/{skuId}": {
+      "patch": {
+        "tags": ["Inventory"],
+        "summary": "Adjust SKU stock/threshold (owning seller, warehouse_operator, or admin)",
+        "parameters": [{ "name": "skuId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Inventory updated" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/api/v1/reservations": {
+      "get": { "tags": ["Reservations"], "summary": "List stock reservations", "responses": { "200": { "description": "Reservations" } } },
+      "post": {
+        "tags": ["Reservations"],
+        "summary": "Reserve stock atomically (idempotent; 409 if last unit already taken)",
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "responses": {
+          "201": { "description": "Created RESERVED hold" },
+          "200": { "description": "Idempotent replay" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/api/v1/reservations/ledger": {
+      "get": { "tags": ["Reservations"], "summary": "Read immutable stock_ledger entries", "responses": { "200": { "description": "Ledger movements" } } }
+    },
+    "/api/v1/reservations/sweep": {
+      "post": { "tags": ["Reservations"], "summary": "Expire overdue RESERVED holds back to available stock", "responses": { "200": { "description": "Sweep summary" } } }
+    },
+    "/api/v1/reservations/restock": {
+      "post": {
+        "tags": ["Reservations"],
+        "summary": "Idempotent restock adjustment",
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "responses": { "201": { "description": "Restocked" }, "200": { "description": "Idempotent replay" } }
+      }
+    },
+    "/api/v1/reservations/{id}": {
+      "get": {
+        "tags": ["Reservations"],
+        "summary": "Get reservation detail and allowed transitions",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Reservation detail" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/api/v1/reservations/{id}/commit": {
+      "post": {
+        "tags": ["Reservations"],
+        "summary": "Commit RESERVED hold (RESERVED -> COMMITTED)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "responses": { "200": { "description": "Committed or replayed" }, "409": { "$ref": "#/components/responses/Conflict" } }
+      }
+    },
+    "/api/v1/reservations/{id}/release": {
+      "post": {
+        "tags": ["Reservations"],
+        "summary": "Release RESERVED hold (RESERVED -> RELEASED)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "responses": { "200": { "description": "Released or replayed" }, "409": { "$ref": "#/components/responses/Conflict" } }
+      }
+    },
+    "/api/v1/cart": {
+      "get": { "tags": ["Cart"], "summary": "Get server-priced cart", "responses": { "200": { "description": "Cart view" } } },
+      "delete": { "tags": ["Cart"], "summary": "Clear cart", "responses": { "200": { "description": "Empty cart" } } }
+    },
+    "/api/v1/cart/items": {
+      "post": { "tags": ["Cart"], "summary": "Add/increment cart line item", "responses": { "200": { "description": "Updated cart" }, "409": { "$ref": "#/components/responses/Conflict" } } }
+    },
+    "/api/v1/cart/items/{skuId}": {
+      "patch": {
+        "tags": ["Cart"],
+        "summary": "Update line item quantity (0 removes)",
+        "parameters": [{ "name": "skuId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Updated cart" } }
+      },
+      "delete": {
+        "tags": ["Cart"],
+        "summary": "Remove line item",
+        "parameters": [{ "name": "skuId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Updated cart" } }
+      }
+    },
+    "/api/v1/cart/promo": {
+      "post": { "tags": ["Cart"], "summary": "Apply promotion code to cart", "responses": { "200": { "description": "Updated cart" }, "400": { "$ref": "#/components/responses/BadRequest" }, "409": { "$ref": "#/components/responses/Conflict" } } },
+      "delete": { "tags": ["Cart"], "summary": "Remove promotion code from cart", "responses": { "200": { "description": "Updated cart" } } }
+    },
+    "/api/v1/checkout/preview": {
+      "post": {
+        "tags": ["Checkout"],
+        "summary": "Compute authoritative server totals without mutating stock",
+        "responses": { "200": { "description": "Pricing breakdown" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/checkout": {
+      "post": {
+        "tags": ["Checkout"],
+        "summary": "Submit checkout with server-authoritative pricing (strips client totals)",
+        "responses": {
+          "201": { "description": "Order created" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "tags": ["Orders"],
+        "summary": "List orders (privacy-scoped for customers and sellers)",
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/Limit" },
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "name": "q", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Paginated order list" } }
+      },
+      "post": { "tags": ["Orders"], "summary": "Create order (Assessment 01 compatibility)", "responses": { "201": { "description": "Order created" }, "400": { "$ref": "#/components/responses/BadRequest" } } }
+    },
+    "/api/v1/orders/{id}": {
+      "get": {
+        "tags": ["Orders"],
+        "summary": "Get order detail and shipment timeline",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Order detail" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/api/v1/orders/{id}/status": {
+      "patch": {
+        "tags": ["Orders"],
+        "summary": "Transition order status (confirmed->packed->shipped->delivered or cancel)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Order transitioned" }, "403": { "$ref": "#/components/responses/Forbidden" }, "409": { "$ref": "#/components/responses/Conflict" } }
+      }
+    },
+    "/api/v1/promotions": {
+      "get": { "tags": ["Promotions"], "summary": "List promotions", "responses": { "200": { "description": "Promotions list" } } },
+      "post": { "tags": ["Promotions"], "summary": "Create promotion (admin)", "security": [{ "bearerAuth": [] }], "responses": { "201": { "description": "Created" }, "403": { "$ref": "#/components/responses/Forbidden" }, "409": { "$ref": "#/components/responses/Conflict" } } }
+    },
+    "/api/v1/promotions/validate": {
+      "post": { "tags": ["Promotions"], "summary": "Validate promo code against subtotal", "responses": { "200": { "description": "Valid" }, "400": { "$ref": "#/components/responses/BadRequest" }, "409": { "$ref": "#/components/responses/Conflict" } } }
+    },
+    "/api/v1/promotions/{id}": {
+      "patch": {
+        "tags": ["Promotions"],
+        "summary": "Update promotion (admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Updated" } }
+      }
+    },
+    "/api/v1/returns": {
+      "get": { "tags": ["Returns"], "summary": "List return requests", "responses": { "200": { "description": "Returns list" } } },
+      "post": { "tags": ["Returns"], "summary": "Request return for delivered order (blocks double-returns)", "responses": { "201": { "description": "Return created" }, "409": { "$ref": "#/components/responses/Conflict" } } }
+    },
+    "/api/v1/returns/{id}": {
+      "get": {
+        "tags": ["Returns"],
+        "summary": "Get return request detail",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Return detail" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/api/v1/returns/{id}/status": {
+      "patch": {
+        "tags": ["Returns"],
+        "summary": "Transition return status (admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Updated" }, "409": { "$ref": "#/components/responses/Conflict" } }
+      }
+    },
+    "/api/v1/reviews": {
+      "get": { "tags": ["Reviews"], "summary": "List product reviews", "responses": { "200": { "description": "Reviews" } } },
+      "post": { "tags": ["Reviews"], "summary": "Create product review", "responses": { "201": { "description": "Review created" } } }
+    },
+    "/api/v1/reviews/{id}": {
+      "delete": {
+        "tags": ["Reviews"],
+        "summary": "Delete review (author or admin)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Deleted" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/api/v1/settlements": {
+      "get": { "tags": ["Settlements"], "summary": "List seller settlements (seller-scoped)", "responses": { "200": { "description": "Settlements" }, "403": { "$ref": "#/components/responses/Forbidden" } } }
+    },
+    "/api/v1/settlements/{id}": {
+      "get": {
+        "tags": ["Settlements"],
+        "summary": "Get settlement detail",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Settlement detail" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/api/v1/settlements/generate": {
+      "post": { "tags": ["Settlements"], "summary": "Generate vendor settlement (admin)", "security": [{ "bearerAuth": [] }], "responses": { "201": { "description": "Generated" } } }
+    },
+    "/api/v1/settlements/{id}/status": {
+      "patch": {
+        "tags": ["Settlements"],
+        "summary": "Transition settlement status (admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Updated" }, "409": { "$ref": "#/components/responses/Conflict" } }
+      }
+    },
+    "/api/v1/uploads/product-media": {
+      "post": {
+        "tags": ["Uploads"],
+        "summary": "Validate and store product media (seller or admin; MIME/magic-bytes/size/sanitization)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "201": { "description": "Stored" }, "400": { "$ref": "#/components/responses/BadRequest" }, "413": { "description": "File too large" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "Marketplace KPI overview (admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "KPI summary" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/api/v1/admin/disputes/{id}/resolve": {
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Admin dispute override",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Dispute updated" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/api/v1/integrations/payments/intents": {
+      "post": {
+        "tags": ["Integrations"],
+        "summary": "Create sandbox payment intent (idempotent)",
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "responses": { "201": { "description": "Created" }, "200": { "description": "Idempotent replay" } }
+      }
+    },
+    "/api/v1/integrations/webhooks/payments": {
+      "post": {
+        "tags": ["Integrations"],
+        "summary": "Signed payment webhook (HMAC-SHA256 + event deduplication + refund cap)",
+        "security": [{ "webhookSignature": [] }],
+        "responses": { "200": { "description": "Accepted or replayed" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "409": { "$ref": "#/components/responses/Conflict" } }
+      }
+    },
+    "/api/v1/integrations/shipping/shipments": {
+      "post": {
+        "tags": ["Integrations"],
+        "summary": "Create sandbox shipment and label (idempotent)",
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "responses": { "201": { "description": "Created" }, "200": { "description": "Idempotent replay" } }
+      }
+    },
+    "/api/v1/integrations/shipping/track/{trackingNumber}": {
+      "get": {
+        "tags": ["Integrations"],
+        "summary": "Track shipment by tracking number",
+        "parameters": [{ "name": "trackingNumber", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Shipment tracking" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/api/v1/integrations/webhooks/shipping": {
+      "post": {
+        "tags": ["Integrations"],
+        "summary": "Signed shipping webhook (HMAC-SHA256 + event deduplication)",
+        "responses": { "200": { "description": "Accepted or replayed" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+      }
+    },
+    "/api/v1/integrations/email/send": {
+      "post": { "tags": ["Integrations"], "summary": "Send order/refund/shipping notification (retried + PII redacted)", "responses": { "202": { "description": "Accepted" } } }
+    },
+    "/api/v1/integrations/storage/objects": {
+      "post": { "tags": ["Integrations"], "summary": "Upload object metadata (MIME/size/sanitized key)", "responses": { "201": { "description": "Stored" }, "400": { "$ref": "#/components/responses/BadRequest" } } },
+      "get": { "tags": ["Integrations"], "summary": "Fetch stored object metadata", "parameters": [{ "name": "key", "in": "query", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Object metadata" }, "400": { "$ref": "#/components/responses/BadRequest" } } }
+    },
+    "/api/v1/assistant/status": {
+      "get": { "tags": ["Assistant"], "summary": "Assistant feature flag and grounding mode", "responses": { "200": { "description": "Status" } } }
+    },
+    "/api/v1/assistant/stream": {
+      "post": { "tags": ["Assistant"], "summary": "Progressive NDJSON grounded assistant stream (injection-guarded)", "responses": { "200": { "description": "NDJSON event stream" }, "400": { "$ref": "#/components/responses/BadRequest" }, "429": { "$ref": "#/components/responses/RateLimited" }, "503": { "description": "AI unavailable" } } }
+    },
+    "/api/v1/assistant/feedback": {
+      "post": { "tags": ["Assistant"], "summary": "Record helpful/correction feedback", "responses": { "201": { "description": "Feedback saved" } } }
+    },
+    "/api/v1/ai/templates": {
+      "get": { "tags": ["AI"], "summary": "List versioned prompt templates and non-secret model config", "responses": { "200": { "description": "Template list" } } }
+    },
+    "/api/v1/ai/requests": {
+      "get": { "tags": ["AI"], "summary": "Paginated metadata-only AI request audit logs (admin)", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "Audit logs" }, "403": { "$ref": "#/components/responses/Forbidden" } } }
+    },
+    "/api/v1/ai/generate": {
+      "post": {
+        "tags": ["AI"],
+        "summary": "Execute versioned structured prompt template (role-gated, redacted, sanitized)",
+        "responses": { "200": { "description": "Structured JSON output + meta" }, "400": { "$ref": "#/components/responses/BadRequest" }, "403": { "$ref": "#/components/responses/Forbidden" }, "429": { "$ref": "#/components/responses/RateLimited" }, "503": { "description": "AI disabled" } }
+      }
+    },
+    "/api/v1/ai/actions/propose": {
+      "post": { "tags": ["AI"], "summary": "Create HITL approval record for consequential AI action", "security": [{ "bearerAuth": [] }], "responses": { "201": { "description": "Pending approval" }, "403": { "$ref": "#/components/responses/Forbidden" } } }
+    },
+    "/api/v1/ai/actions": {
+      "get": { "tags": ["AI"], "summary": "List HITL approval records (support_agent or admin)", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "Approval records" } } }
+    },
+    "/api/v1/ai/actions/{id}/approve": {
+      "post": {
+        "tags": ["AI"],
+        "summary": "Approve or reject proposed consequential AI action (admin; no self-approval)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Decision recorded" }, "403": { "$ref": "#/components/responses/Forbidden" }, "409": { "$ref": "#/components/responses/Conflict" } }
+      }
+    },
+    "/api/v1/workflows/resolutions": {
+      "post": { "tags": ["Workflows"], "summary": "Start bounded stateful resolution workflow", "responses": { "201": { "description": "Workflow state" }, "503": { "description": "Workflow disabled" } } }
+    },
+    "/api/v1/workflows/resolutions/{id}": {
+      "get": {
+        "tags": ["Workflows"],
+        "summary": "Inspect checkpointed workflow state",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Workflow state" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/api/v1/workflows/resolutions/{id}/resume": {
+      "post": {
+        "tags": ["Workflows"],
+        "summary": "Resume workflow from checkpoint",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Resumed state" } }
+      }
+    },
+    "/api/v1/workflows/resolutions/{id}/approve": {
+      "post": {
+        "tags": ["Workflows"],
+        "summary": "HITL approve/reject workflow write action (admin; idempotent execution)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Executed or rejected" }, "403": { "$ref": "#/components/responses/Forbidden" }, "409": { "$ref": "#/components/responses/Conflict" } }
+      }
+    },
+    "/api/v1/mcp/tools": {
+      "get": { "tags": ["MCP"], "summary": "List registered MCP tools, access modes, and allowed roles", "responses": { "200": { "description": "Tool catalog" } } }
+    },
+    "/api/v1/mcp/invoke": {
+      "post": {
+        "tags": ["MCP"],
+        "summary": "Invoke allowlisted MCP tool (strict input/output validation, write approval & idempotency)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Validated tool output" }, "400": { "$ref": "#/components/responses/BadRequest" }, "403": { "$ref": "#/components/responses/Forbidden" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/v1/mcp/audit": {
+      "get": { "tags": ["MCP"], "summary": "Read MCP tool audit trail (admin only)", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "Audit events" }, "403": { "$ref": "#/components/responses/Forbidden" } } }
+    }
+  }
+}
