@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { store } from "../../data/store";
+import { config } from "../../config/env";
 import { HttpError } from "../../middleware/errorHandler";
+import { recordToolCall } from "../../observability/metrics";
 import { redactUnknown } from "../../security/aiSecurity";
 import type { UserRole } from "../../security/jwt";
 import { integrationStore } from "../integrations";
@@ -163,6 +165,13 @@ export function executeMcpTool(input: {
   actor: { role: string; userId?: string; email?: string };
   correlationId: string;
 }): { output: Record<string, unknown>; replayed: boolean; accessMode: "read" | "write" } {
+  if (!config.aiEnabled) {
+    throw new HttpError(
+      503,
+      "AI_DISABLED",
+      "AI and MCP tool execution are currently disabled.",
+    );
+  }
   const tool = MCP_TOOLS[input.toolName];
   if (!tool) {
     throw new HttpError(404, "TOOL_NOT_FOUND", `MCP tool "${input.toolName}" is not registered.`);
@@ -173,6 +182,9 @@ export function executeMcpTool(input: {
     outcome: McpAuditEvent["outcome"],
     summary: string,
   ): void => {
+    const metricOutcome =
+      outcome === "succeeded" ? "success" : outcome === "replayed" ? "replayed" : "denied";
+    recordToolCall({ tool: tool.name, accessMode: tool.accessMode, outcome: metricOutcome });
     mcpStore.auditLogs.unshift({
       id: `mcpa-${randomUUID().slice(0, 8)}`,
       correlationId: input.correlationId,

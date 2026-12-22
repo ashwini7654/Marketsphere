@@ -129,7 +129,7 @@ class WorkflowStore {
 export const workflowStore = new WorkflowStore();
 
 function assertWorkflowEnabled(): void {
-  if (!config.agentWorkflowEnabled) {
+  if (!config.aiEnabled || !config.agentWorkflowEnabled) {
     throw new HttpError(
       503,
       "AGENT_WORKFLOW_DISABLED",

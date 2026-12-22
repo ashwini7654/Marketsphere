@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { recordHttpRequest } from "../observability/metrics";
 
 export function requestLoggerMiddleware(
   req: Request,
@@ -9,6 +10,7 @@ export function requestLoggerMiddleware(
 
   res.on("finish", () => {
     const durationMs = Number(process.hrtime.bigint() - start) / 1_000_000;
+    recordHttpRequest(req.method, res.statusCode, durationMs);
     const entry = {
       level: "info",
       requestId: req.requestId,

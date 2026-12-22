@@ -20,6 +20,7 @@ export interface AppConfig {
   aiRateLimitMax: number;
   uploadRateLimitMax: number;
   maxUploadBytes: number;
+  aiEnabled: boolean;
   aiAssistantEnabled: boolean;
   aiProvider: AIProviderKind;
   aiBaseUrl: string;
@@ -113,6 +114,7 @@ export const config: AppConfig = {
     1024,
     10 * 1024 * 1024,
   ),
+  aiEnabled: (process.env.AI_ENABLED ?? "true") !== "false",
   aiAssistantEnabled: (process.env.AI_ASSISTANT_ENABLED ?? "true") !== "false",
   aiProvider:
     process.env.AI_PROVIDER === "openai_compatible"

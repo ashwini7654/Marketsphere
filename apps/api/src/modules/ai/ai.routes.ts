@@ -70,7 +70,7 @@ aiRouter.get("/templates", (req, res) => {
   }));
 
   res.status(200).json({
-    enabled: config.aiAssistantEnabled,
+    enabled: config.aiEnabled && config.aiAssistantEnabled,
     provider: config.aiProvider,
     fallbackToMock: config.aiFallbackToMock,
     maxTokens: config.aiMaxTokens,

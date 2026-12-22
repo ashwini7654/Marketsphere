@@ -4,6 +4,7 @@ import { config } from "../../config/env";
 import { store } from "../../data/store";
 import type { AssistantCitation } from "../../data/types";
 import { HttpError } from "../../middleware/errorHandler";
+import { recordRetrievalSignal } from "../../observability/metrics";
 import {
   detectPromptInjection,
   redactSensitiveData,
@@ -145,7 +146,7 @@ function buildGroundedAnswer(
 
 assistantRouter.get("/status", (req, res) => {
   res.status(200).json({
-    enabled: config.aiAssistantEnabled,
+    enabled: config.aiEnabled && config.aiAssistantEnabled,
     mode: "grounded_catalog_retrieval",
     requestId: req.requestId,
   });
@@ -153,7 +154,7 @@ assistantRouter.get("/status", (req, res) => {
 
 assistantRouter.post("/stream", async (req, res, next) => {
   try {
-    if (!config.aiAssistantEnabled) {
+    if (!config.aiEnabled || !config.aiAssistantEnabled) {
       throw new HttpError(
         503,
         "AI_UNAVAILABLE",
@@ -172,6 +173,7 @@ assistantRouter.post("/stream", async (req, res, next) => {
     }
     const { redacted } = redactSensitiveData(input.message);
     const { text, citations } = buildGroundedAnswer(redacted, input.context);
+    recordRetrievalSignal(citations.length > 0);
     const safeText = sanitizeOutputString(text);
     const messageId = `msg-${randomUUID().slice(0, 8)}`;
 

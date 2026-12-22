@@ -124,6 +124,7 @@ services:
       ALLOW_LEGACY_HEADER_AUTH: ${ALLOW_LEGACY_HEADER_AUTH:-false}
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-replace-with-payment-webhook-secret}
       SHIPPING_WEBHOOK_SECRET: ${SHIPPING_WEBHOOK_SECRET:-replace-with-shipping-webhook-secret}
+      AI_ENABLED: ${AI_ENABLED:-true}
       AI_ASSISTANT_ENABLED: ${AI_ASSISTANT_ENABLED:-true}
       AI_PROVIDER: ${AI_PROVIDER:-mock}
       AI_MODEL: ${AI_MODEL:-deterministic-mock-v1}

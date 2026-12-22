@@ -7,6 +7,7 @@ import { errorHandler, HttpError, notFoundHandler } from "./middleware/errorHand
 import { createRateLimiter } from "./middleware/rateLimit";
 import { requestIdMiddleware } from "./middleware/requestId";
 import { requestLoggerMiddleware } from "./middleware/requestLogger";
+import { metricsRouter } from "./observability/metrics";
 import { ADMIN_MODULE, adminRouter } from "./modules/admin";
 import { AI_MODULE, aiRouter } from "./modules/ai";
 import { ASSISTANT_MODULE, assistantRouter } from "./modules/assistant";
@@ -105,6 +106,7 @@ export function createApp() {
   });
 
   app.use(healthRouter);
+  app.use(metricsRouter);
 
   app.get("/api/v1", (req, res) => {
     res.status(200).json({

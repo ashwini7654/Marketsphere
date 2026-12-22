@@ -1,0 +1,29 @@
+# MarketSphere Prometheus Scrape Configuration
+# Scrape only over the private internal backend network (never expose /metrics publicly).
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    service: marketsphere
+    environment: production
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: marketsphere-api
+    metrics_path: /metrics
+    scheme: http
+    static_configs:
+      - targets: ["api:4000"]
+        labels:
+          component: api
+
+  - job_name: marketsphere-pricing-feed
+    metrics_path: /health
+    scheme: http
+    static_configs:
+      - targets: ["pricing-feed:8000"]
+        labels:
+          component: pricing-feed

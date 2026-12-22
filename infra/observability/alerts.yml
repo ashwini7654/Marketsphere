@@ -1,0 +1,107 @@
+# MarketSphere Production & AI Observability Alert Rules
+# Thresholds match docs/assessment-14-README.md.
+
+groups:
+  - name: marketsphere_api_slo
+    rules:
+      - alert: HighHttpErrorRate
+        expr: |
+          (
+            sum(rate(marketsphere_http_errors_total{status_class="5xx"}[5m]))
+            /
+            clamp_min(sum(rate(marketsphere_http_requests_total[5m])), 0.001)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          component: api
+        annotations:
+          summary: "API 5xx error rate exceeded 5%"
+          description: "More than 5% of HTTP requests returned 5xx responses for 5 minutes."
+
+      - alert: HighApiLatencyAvg
+        expr: |
+          (
+            sum(rate(marketsphere_http_request_duration_ms_sum[5m]))
+            /
+            clamp_min(sum(rate(marketsphere_http_request_duration_ms_count[5m])), 0.001)
+          ) > 800
+        for: 5m
+        labels:
+          severity: warning
+          component: api
+        annotations:
+          summary: "API average request latency exceeded 800ms"
+          description: "Sustained latency above 800ms may breach checkout and storefront SLOs."
+
+  - name: marketsphere_ai_observability
+    rules:
+      - alert: HighAIFallbackRate
+        expr: |
+          (
+            sum(rate(marketsphere_ai_fallback_total[10m]))
+            /
+            clamp_min(sum(rate(marketsphere_ai_requests_total[10m])), 0.001)
+          ) > 0.15
+        for: 10m
+        labels:
+          severity: warning
+          component: ai
+        annotations:
+          summary: "AI fallback rate exceeded 15%"
+          description: "More than 15% of AI calls fell back to the deterministic mock provider."
+
+      - alert: AIErrorSpike
+        expr: |
+          (
+            sum(rate(marketsphere_ai_requests_total{outcome="failed"}[5m]))
+            /
+            clamp_min(sum(rate(marketsphere_ai_requests_total[5m])), 0.001)
+          ) > 0.10
+        for: 5m
+        labels:
+          severity: critical
+          component: ai
+        annotations:
+          summary: "AI request failure rate exceeded 10%"
+          description: "Check upstream LLM provider health, timeouts, or flip AI_ENABLED=false."
+
+      - alert: AICostBudgetBurnHigh
+        expr: sum(increase(marketsphere_ai_estimated_cost_usd_total[1h])) > 5.0
+        for: 5m
+        labels:
+          severity: warning
+          component: ai
+        annotations:
+          summary: "Estimated AI spend exceeded $5/hour"
+          description: "Verify token caps, rate limits, and model routing or roll back prompt version."
+
+      - alert: LowAIRetrievalGroundedness
+        expr: marketsphere_ai_retrieval_quality_ratio < 0.60
+        for: 15m
+        labels:
+          severity: warning
+          component: ai
+        annotations:
+          summary: "AI retrieval citation/groundedness ratio dropped below 60%"
+          description: "Review recent catalog/policy indexing or prompt retrieval instructions."
+
+      - alert: ToolCallDenialSpike
+        expr: sum(increase(marketsphere_tool_calls_total{outcome="denied"}[5m])) > 10
+        for: 5m
+        labels:
+          severity: warning
+          component: mcp
+        annotations:
+          summary: "More than 10 MCP tool calls denied in 5 minutes"
+          description: "Possible unauthorized role probing, missing approval flags, or broken client."
+
+      - alert: ApprovalQueueBacklog
+        expr: marketsphere_queue_depth{queue="hitl_pending_approvals"} > 25
+        for: 15m
+        labels:
+          severity: warning
+          component: ai
+        annotations:
+          summary: "HITL pending approval queue exceeded 25 items"
+          description: "Human reviewers should triage pending consequential AI action proposals."

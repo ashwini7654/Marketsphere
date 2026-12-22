@@ -3,6 +3,7 @@ import { config } from "../../config/env";
 import { store } from "../../data/store";
 import type { AIRequestLog } from "../../data/types";
 import { HttpError } from "../../middleware/errorHandler";
+import { recordAIRequest } from "../../observability/metrics";
 import {
   detectPromptInjection,
   isolateUntrustedContent,
@@ -82,7 +83,8 @@ async function callWithTimeout(
 export async function runStructuredGeneration(
   options: OrchestrateOptions,
 ): Promise<OrchestrateResult> {
-  if (!config.aiAssistantEnabled) {
+  if (!config.aiEnabled || !config.aiAssistantEnabled) {
+    recordAIRequest({ outcome: "disabled", provider: config.aiProvider });
     throw new HttpError(
       503,
       "AI_DISABLED",
@@ -200,6 +202,12 @@ export async function runStructuredGeneration(
         createdAt: new Date().toISOString(),
       };
       store.aiRequestLogs.unshift(logEntry);
+      recordAIRequest({
+        outcome: "success",
+        provider: candidate.provider,
+        inputTokens: candidate.usage.inputTokens,
+        outputTokens: candidate.usage.outputTokens,
+      });
 
       return {
         data: safeOutput,
@@ -262,6 +270,13 @@ export async function runStructuredGeneration(
       errorCode: lastError?.code,
       createdAt: new Date().toISOString(),
     });
+    recordAIRequest({
+      outcome: "fallback",
+      provider: fallbackProvider.name,
+      inputTokens: response.usage.inputTokens,
+      outputTokens: response.usage.outputTokens,
+      fallbackUsed: true,
+    });
 
     return {
       data: safeFallback,
@@ -296,6 +311,12 @@ export async function runStructuredGeneration(
     outputTokens: 0,
     errorCode: lastError?.code ?? "PROVIDER_ERROR",
     createdAt: new Date().toISOString(),
+  });
+  recordAIRequest({
+    outcome: "failed",
+    provider: primaryProvider.name,
+    inputTokens: Math.ceil(userPrompt.length / 4),
+    outputTokens: 0,
   });
 
   throw new HttpError(
