@@ -1,0 +1,8 @@
+sku,title,seller_id,category,price,currency,stock
+  ns_arc_blk ,  Arc   Wireless Headphones ,vnd-northstar,audio,189.005,usd,28
+AW-LUM-CHK,Lumen Desk Task Lamp,vnd-atelier,lighting,94.00,USD,19
+ns-arc-blk,Duplicate Headphones Entry,vnd-northstar,electronics,179.00,USD,5
+FL-MER-M-OLV,Merino Everyday Crewneck,vnd-fieldline,clothing,118.00,USD,14
+BAD-NEG,Invalid Negative Price,vnd-atelier,home,-15.00,USD,3
+BAD-CAT,Unknown Category Item,vnd-northstar,mystery_cat,40.00,USD,10
+NS-DCK-GRY,Grid 9-Port USB-C Dock,vnd-northstar,tech,149.00,eur,17
