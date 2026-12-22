@@ -211,14 +211,17 @@ describe("Assessment 02 Commerce APIs (Supertest)", () => {
     );
     const stockBefore = kettleBefore.body.item.skus[0].stock;
 
-    const createRet = await request(app).post("/api/v1/returns").send({
+    // Duplicate return on ORD-1041 (already has seeded RET-201 for qty 1) -> 409
+    const dupRet = await request(app).post("/api/v1/returns").send({
       orderId: "ORD-1041",
       customerEmail: "daniel.kim@example.com",
       restockOnRefund: true,
-      items: [{ skuId: "sku-ktl-blk", quantity: 1, reason: "Lid alignment issue" }],
+      items: [{ skuId: "sku-ktl-blk", quantity: 1, reason: "Duplicate return attempt" }],
     });
-    assert.equal(createRet.status, 201);
-    const retId = createRet.body.item.id;
+    assert.equal(dupRet.status, 409);
+
+    // Advance the seeded return RET-201 through approved -> refunded with restock
+    const retId = "RET-201";
 
     // Invalid jump requested -> refunded
     const skipApprove = await request(app)
@@ -230,12 +233,12 @@ describe("Assessment 02 Commerce APIs (Supertest)", () => {
     await request(app)
       .patch(`/api/v1/returns/${retId}/status`)
       .set("x-actor-role", "admin")
-      .send({ status: "approved" });
+      .send({ status: "approved", restockOnRefund: true });
 
     const refunded = await request(app)
       .patch(`/api/v1/returns/${retId}/status`)
       .set("x-actor-role", "admin")
-      .send({ status: "refunded" });
+      .send({ status: "refunded", restockOnRefund: true });
     assert.equal(refunded.status, 200);
     assert.ok(refunded.body.item.refundedAt);
 

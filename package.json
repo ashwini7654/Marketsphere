@@ -21,6 +21,7 @@
     "test:web": "npm run test --workspace=apps/web",
     "test": "npm run test:api && npm run test:web",
     "eval:ai": "node scripts/eval-ai.mjs",
+    "eval:harness": "node scripts/eval-ai-harness.mjs",
     "clean": "npm run clean --workspaces --if-present"
   },
   "engines": {

@@ -116,10 +116,14 @@ integrationsRouter.post("/webhooks/payments", (req, res, next) => {
       } else if (event.eventType === "payment.failed") {
         intent.status = "failed";
       } else if (event.eventType === "payment.refunded") {
-        intent.refundedCents = Math.min(
-          intent.amountCents,
-          intent.refundedCents + event.amountCents,
-        );
+        if (intent.refundedCents + event.amountCents > intent.amountCents) {
+          throw new HttpError(
+            409,
+            "REFUND_EXCEEDS_CAPTURED",
+            `Refund of ${event.amountCents} cents exceeds remaining refundable balance of ${intent.amountCents - intent.refundedCents} cents.`,
+          );
+        }
+        intent.refundedCents += event.amountCents;
         intent.status = "refunded";
       }
       intent.updatedAt = new Date().toISOString();

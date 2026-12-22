@@ -125,6 +125,18 @@ returnsRouter.post("/", (req, res, next) => {
           `Cannot return ${item.quantity} unit(s) of ${orderLine.skuCode}; purchased ${orderLine.quantity}.`,
         );
       }
+      const alreadyReturned = store.returns
+        .filter((r) => r.orderId === order.id && r.status !== "rejected")
+        .flatMap((r) => r.items)
+        .filter((ri) => ri.skuId === item.skuId)
+        .reduce((sum, ri) => sum + ri.quantity, 0);
+      if (alreadyReturned + item.quantity > orderLine.quantity) {
+        throw new HttpError(
+          409,
+          "RETURN_EXCEEDS_PURCHASED",
+          `Total returned quantity (${alreadyReturned + item.quantity}) exceeds purchased quantity (${orderLine.quantity}) for ${orderLine.skuCode}.`,
+        );
+      }
       refundAmountCents += orderLine.unitPriceCents * item.quantity;
     }
 
