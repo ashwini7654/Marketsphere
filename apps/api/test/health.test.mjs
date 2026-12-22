@@ -49,7 +49,14 @@ describe("apps/api Step 0 endpoints", () => {
     const res = await fetch(`${baseUrl}/api/v1`);
     assert.equal(res.status, 200);
     const body = await res.json();
-    assert.deepEqual(body.modules, ["vendors", "catalog", "inventory", "orders"]);
+    assert.deepEqual(body.modules, [
+      "vendors",
+      "catalog",
+      "inventory",
+      "orders",
+      "admin",
+      "assistant",
+    ]);
   });
 
   it("returns 404 JSON envelope with requestId for unknown routes", async () => {

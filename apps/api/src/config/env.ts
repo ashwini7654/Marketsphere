@@ -6,6 +6,7 @@ export interface AppConfig {
   port: number;
   corsOrigin: string;
   pricingFeedUrl: string;
+  aiAssistantEnabled: boolean;
 }
 
 function parsePort(value: string | undefined, fallback: number): number {
@@ -21,4 +22,5 @@ export const config: AppConfig = {
   port: parsePort(process.env.PORT ?? process.env.API_PORT, 4000),
   corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:3000",
   pricingFeedUrl: process.env.PRICING_FEED_URL ?? "http://localhost:8000",
+  aiAssistantEnabled: (process.env.AI_ASSISTANT_ENABLED ?? "true") !== "false",
 };

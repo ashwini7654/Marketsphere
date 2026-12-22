@@ -18,6 +18,8 @@
     "build:api": "npm run build --workspace=apps/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test:api": "npm run test --workspace=apps/api",
+    "test:web": "npm run test --workspace=apps/web",
+    "test": "npm run test:api && npm run test:web",
     "clean": "npm run clean --workspaces --if-present"
   },
   "engines": {
