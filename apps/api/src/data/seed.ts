@@ -1,4 +1,13 @@
-import type { Dispute, Order, Product, Vendor } from "./types";
+import type {
+  Dispute,
+  Order,
+  Product,
+  Promotion,
+  ReturnRequest,
+  Review,
+  Settlement,
+  Vendor,
+} from "./types";
 
 export const DEFAULT_SELLER_VENDOR_ID = "vnd-northstar";
 
@@ -392,6 +401,7 @@ export function createSeedOrders(): Order[] {
         },
       ],
       subtotalCents: 28300,
+      discountCents: 0,
       shippingCents: 0,
       taxCents: 2264,
       totalCents: 30564,
@@ -446,6 +456,7 @@ export function createSeedOrders(): Order[] {
         },
       ],
       subtotalCents: 12900,
+      discountCents: 0,
       shippingCents: 1200,
       taxCents: 1032,
       totalCents: 15132,
@@ -517,6 +528,7 @@ export function createSeedOrders(): Order[] {
         },
       ],
       subtotalCents: 31400,
+      discountCents: 0,
       shippingCents: 0,
       taxCents: 2512,
       totalCents: 33912,
@@ -565,6 +577,7 @@ export function createSeedOrders(): Order[] {
         },
       ],
       subtotalCents: 17800,
+      discountCents: 0,
       shippingCents: 0,
       taxCents: 1424,
       totalCents: 19224,
@@ -600,6 +613,139 @@ export function createSeedDisputes(): Dispute[] {
       amountCents: 8900,
       status: "open",
       openedAt: "2026-12-22T06:30:00.000Z",
+    },
+  ];
+}
+
+export function createSeedPromotions(): Promotion[] {
+  return [
+    {
+      id: "prm-welcome10",
+      code: "WELCOME10",
+      type: "percentage",
+      value: 10,
+      description: "10% off orders over $50",
+      minOrderCents: 5000,
+      maxDiscountCents: 5000,
+      usageLimit: 500,
+      usedCount: 42,
+      active: true,
+      validFrom: "2026-01-01T00:00:00.000Z",
+      validUntil: "2027-12-31T23:59:59.000Z",
+    },
+    {
+      id: "prm-save25",
+      code: "SAVE25",
+      type: "fixed_amount",
+      value: 2500,
+      description: "$25 off orders over $200",
+      minOrderCents: 20000,
+      usageLimit: 100,
+      usedCount: 18,
+      active: true,
+      validFrom: "2026-01-01T00:00:00.000Z",
+      validUntil: "2027-12-31T23:59:59.000Z",
+    },
+    {
+      id: "prm-expired",
+      code: "WINTER2025",
+      type: "percentage",
+      value: 15,
+      description: "Expired seasonal offer",
+      minOrderCents: 0,
+      usageLimit: 200,
+      usedCount: 200,
+      active: false,
+      validFrom: "2025-11-01T00:00:00.000Z",
+      validUntil: "2025-12-31T23:59:59.000Z",
+    },
+  ];
+}
+
+export function createSeedReturns(): ReturnRequest[] {
+  return [
+    {
+      id: "RET-201",
+      orderId: "ORD-1041",
+      customerEmail: "daniel.kim@example.com",
+      status: "requested",
+      items: [
+        {
+          skuId: "sku-ktl-blk",
+          quantity: 1,
+          reason: "Arrived with slight lid scratch",
+        },
+      ],
+      refundAmountCents: 12900,
+      restockOnRefund: false,
+      requestedAt: "2026-12-17T10:30:00.000Z",
+      updatedAt: "2026-12-17T10:30:00.000Z",
+    },
+  ];
+}
+
+export function createSeedReviews(): Review[] {
+  return [
+    {
+      id: "rev-101",
+      productId: "prd-arc-headphones",
+      authorId: "usr-riya",
+      authorName: "Riya P.",
+      orderId: "ORD-1042",
+      verifiedPurchase: false,
+      rating: 5,
+      title: "Comfortable for full workdays",
+      comment: "Noise cancellation handles open office chatter well and battery easily lasts a week.",
+      createdAt: "2026-12-19T12:00:00.000Z",
+    },
+    {
+      id: "rev-102",
+      productId: "prd-pour-kettle",
+      authorId: "usr-daniel",
+      authorName: "Daniel K.",
+      orderId: "ORD-1041",
+      verifiedPurchase: true,
+      rating: 5,
+      title: "Steady gooseneck pour",
+      comment: "Holds temperature accurately and looks clean on the counter.",
+      createdAt: "2026-12-16T09:15:00.000Z",
+    },
+  ];
+}
+
+export function createSeedSettlements(): Settlement[] {
+  return [
+    {
+      id: "SET-501",
+      vendorId: "vnd-atelier",
+      vendorName: "Atelier Works",
+      periodStart: "2026-12-01T00:00:00.000Z",
+      periodEnd: "2026-12-15T23:59:59.000Z",
+      orderIds: ["ORD-1041"],
+      grossCents: 12900,
+      commissionRateBps: 1000,
+      commissionCents: 1290,
+      refundAdjustmentCents: 0,
+      netPayoutCents: 11610,
+      status: "approved",
+      createdAt: "2026-12-16T08:00:00.000Z",
+      updatedAt: "2026-12-18T11:00:00.000Z",
+    },
+    {
+      id: "SET-502",
+      vendorId: "vnd-northstar",
+      vendorName: "Northstar Goods",
+      periodStart: "2026-12-01T00:00:00.000Z",
+      periodEnd: "2026-12-20T23:59:59.000Z",
+      orderIds: ["ORD-1040", "ORD-1042"],
+      grossCents: 50300,
+      commissionRateBps: 1000,
+      commissionCents: 5030,
+      refundAdjustmentCents: 0,
+      netPayoutCents: 45270,
+      status: "pending",
+      createdAt: "2026-12-21T07:00:00.000Z",
+      updatedAt: "2026-12-21T07:00:00.000Z",
     },
   ];
 }

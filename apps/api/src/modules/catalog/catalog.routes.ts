@@ -1,8 +1,15 @@
+import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { store } from "../../data/store";
 import type { Product } from "../../data/types";
+import { paginate } from "../../lib/pagination";
+import { assertVendorAccess, requireRole } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errorHandler";
-import { catalogQuerySchema } from "./catalog.schemas";
+import {
+  catalogQuerySchema,
+  createSkuSchema,
+  updateSkuSchema,
+} from "./catalog.schemas";
 
 export const catalogRouter = Router();
 
@@ -52,7 +59,14 @@ catalogRouter.get("/products", (req, res, next) => {
 
     let results = store.products.filter((product) => {
       if (product.status !== "active") return false;
-      if (query.category && query.category !== "all" && product.category !== query.category) {
+      if (
+        query.category &&
+        query.category !== "all" &&
+        product.category !== query.category
+      ) {
+        return false;
+      }
+      if (query.vendorId && product.vendorId !== query.vendorId) {
         return false;
       }
       if (q) {
@@ -87,9 +101,12 @@ catalogRouter.get("/products", (req, res, next) => {
         break;
     }
 
+    const { items, pagination } = paginate(results, query.page, query.limit);
+
     res.status(200).json({
-      items: results,
-      total: results.length,
+      items,
+      total: pagination.total,
+      pagination,
       requestId: req.requestId,
     });
   } catch (err) {
@@ -113,3 +130,86 @@ catalogRouter.get("/products/:id", (req, res, next) => {
     next(err);
   }
 });
+
+catalogRouter.post(
+  "/products/:id/skus",
+  requireRole("seller", "admin"),
+  (req, res, next) => {
+    try {
+      const product = store.products.find((p) => p.id === req.params.id);
+      if (!product) {
+        throw new HttpError(404, "NOT_FOUND", "Product not found.");
+      }
+      assertVendorAccess(req, product.vendorId);
+
+      const input = createSkuSchema.parse(req.body);
+      const code = input.code.toUpperCase();
+      if (product.skus.some((s) => s.code.toUpperCase() === code)) {
+        throw new HttpError(
+          409,
+          "DUPLICATE_SKU",
+          `SKU code "${code}" already exists on this product.`,
+        );
+      }
+
+      const sku = {
+        id: `sku-${randomUUID().slice(0, 8)}`,
+        code,
+        label: input.label,
+        attributes:
+          Object.keys(input.attributes).length > 0
+            ? input.attributes
+            : { variant: input.label },
+        priceCents: input.priceCents,
+        stock: input.stock,
+        lowStockThreshold: input.lowStockThreshold,
+      };
+      product.skus.push(sku);
+      product.updatedAt = new Date().toISOString();
+
+      res.status(201).json({
+        item: sku,
+        productId: product.id,
+        requestId: req.requestId,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+catalogRouter.patch(
+  "/products/:id/skus/:skuId",
+  requireRole("seller", "admin"),
+  (req, res, next) => {
+    try {
+      const product = store.products.find((p) => p.id === req.params.id);
+      if (!product) {
+        throw new HttpError(404, "NOT_FOUND", "Product not found.");
+      }
+      assertVendorAccess(req, product.vendorId);
+
+      const sku = product.skus.find((s) => s.id === req.params.skuId);
+      if (!sku) {
+        throw new HttpError(404, "NOT_FOUND", "SKU not found.");
+      }
+
+      const input = updateSkuSchema.parse(req.body);
+      if (input.label !== undefined) sku.label = input.label;
+      if (input.priceCents !== undefined) sku.priceCents = input.priceCents;
+      if (input.stock !== undefined) sku.stock = input.stock;
+      if (input.lowStockThreshold !== undefined) {
+        sku.lowStockThreshold = input.lowStockThreshold;
+      }
+      product.updatedAt = new Date().toISOString();
+
+      res.status(200).json({
+        item: sku,
+        productId: product.id,
+        requestId: req.requestId,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);

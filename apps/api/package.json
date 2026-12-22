@@ -7,7 +7,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node --test test/health.test.mjs test/marketplace.test.mjs",
+    "test": "npm run build && node --test test/health.test.mjs test/marketplace.test.mjs test/commerce.test.mjs",
     "clean": "node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true});\""
   },
   "dependencies": {
@@ -21,6 +21,8 @@
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
     "@types/node": "^22.13.4",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
     "tsx": "^4.19.3",
     "typescript": "^5.7.3"
   }

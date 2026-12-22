@@ -51,11 +51,19 @@ describe("apps/api Step 0 endpoints", () => {
     const body = await res.json();
     assert.deepEqual(body.modules, [
       "vendors",
+      "sellers",
       "catalog",
+      "cart",
+      "checkout",
       "inventory",
       "orders",
+      "promotions",
+      "returns",
+      "reviews",
+      "settlements",
       "admin",
       "assistant",
+      "ai",
     ]);
   });
 
