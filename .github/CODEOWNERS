@@ -1,0 +1,10 @@
+# Placeholder CODEOWNERS — replace @your-org/* handles with real GitHub teams or users.
+
+*                       @ashwini7654
+
+/apps/web/              @ashwini7654
+/apps/api/              @ashwini7654
+/services/pricing-feed/ @ashwini7654
+/infra/                 @ashwini7654
+/docs/                  @ashwini7654
+/.github/               @ashwini7654

@@ -1,0 +1,89 @@
+# MarketSphere local Docker Compose placeholder (Step 0).
+# Copy infra/.env.example to infra/.env before running:
+#   docker compose -f infra/docker-compose.yml --env-file infra/.env up --build
+
+name: marketsphere
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-marketsphere}
+      POSTGRES_USER: ${POSTGRES_USER:-marketsphere}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-marketsphere_local_only}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-marketsphere} -d ${POSTGRES_DB:-marketsphere}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pricing-feed:
+    build:
+      context: ..
+      dockerfile: infra/docker/pricing-feed.Dockerfile
+    environment:
+      APP_ENV: local
+      PORT: "8000"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-marketsphere}:${POSTGRES_PASSWORD:-marketsphere_local_only}@postgres:5432/${POSTGRES_DB:-marketsphere}
+      REDIS_URL: redis://redis:6379/0
+      AI_PROVIDER_API_KEY: ${AI_PROVIDER_API_KEY:-replace-with-placeholder-key}
+    ports:
+      - "${PRICING_FEED_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/docker/api.Dockerfile
+    environment:
+      NODE_ENV: development
+      PORT: "4000"
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-marketsphere}:${POSTGRES_PASSWORD:-marketsphere_local_only}@postgres:5432/${POSTGRES_DB:-marketsphere}
+      REDIS_URL: redis://redis:6379/0
+      PRICING_FEED_URL: http://pricing-feed:8000
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-replace-with-local-dev-secret}
+    ports:
+      - "${API_PORT:-4000}:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      pricing-feed:
+        condition: service_started
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/docker/web.Dockerfile
+    environment:
+      NODE_ENV: development
+      PORT: "3000"
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  postgres_data:

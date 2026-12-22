@@ -1,0 +1,27 @@
+{
+  "name": "marketsphere",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MarketSphere multi-vendor commerce, inventory, and order platform monorepo",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ashwini7654/Marketsphere.git"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=apps/web",
+    "dev:api": "npm run dev --workspace=apps/api",
+    "build": "npm run build --workspaces --if-present",
+    "build:web": "npm run build --workspace=apps/web",
+    "build:api": "npm run build --workspace=apps/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:api": "npm run test --workspace=apps/api",
+    "clean": "npm run clean --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}
